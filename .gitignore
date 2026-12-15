@@ -1,0 +1,11 @@
+# File mentah hasil unduhan: tidak dipakai web dan bisa dibuat ulang lewat scripts/.
+# osm_mentah.json juga memuat nomor telepon & nama operator dari OSM, jadi tidak ikut dipublikasikan.
+data/osm_mentah.json
+data/kos_mentah.json
+
+# Sampah Python / editor
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store
+Thumbs.db

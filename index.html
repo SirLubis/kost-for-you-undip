@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KosAtlas Undip — Bantu Maba Cari Kos Dekat Kampus</title>
+  <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- =====================================================
+     SIDEBAR NAVIGASI (kiri)
+     ===================================================== -->
+<aside class="sidebar" id="sidebar" aria-label="Navigasi aplikasi">
+  <a class="brand" href="#/">
+    <span class="brand-logo" aria-hidden="true">
+      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2563EB"/><path d="M16 7c-4 0-7 3-7 7 0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z" fill="#fff"/><circle cx="16" cy="14" r="2.6" fill="#2563EB"/></svg>
+    </span>
+    <span class="brand-text"><b>KosAtlas <span>Undip</span></b><small>Bantu maba cari kos dekat kampus</small></span>
+  </a>
+  <nav>
+    <div class="nav-group">Workspace</div>
+    <a href="#/" data-nav="overview"><i data-ico="home"></i><span>Overview</span></a>
+    <a href="#/peta" data-nav="peta"><i data-ico="map"></i><span>Peta Interaktif</span></a>
+    <a href="#/ideal" data-nav="ideal"><i data-ico="target"></i><span>Cari Kos Ideal</span><em class="nav-new">baru</em></a>
+    <a href="#/cerita" data-nav="cerita"><i data-ico="story"></i><span>Cerita Kos</span><em class="nav-new">baru</em></a>
+    <a href="#/statistik" data-nav="statistik"><i data-ico="chart"></i><span>Statistik</span></a>
+    <a href="#/katalog" data-nav="katalog"><i data-ico="table"></i><span>Katalog Data</span></a>
+    <div class="nav-group">Referensi</div>
+    <a href="#/panduan" data-nav="panduan"><i data-ico="book"></i><span>Panduan Maba</span></a>
+    <a href="#/tentang" data-nav="tentang"><i data-ico="info"></i><span>Metode &amp; Tentang</span></a>
+  </nav>
+  <button type="button" class="side-collapse" id="btnCollapse"><i data-ico="sidebar"></i><span>Ciutkan sidebar</span></button>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<!-- =====================================================
+     AREA UTAMA
+     ===================================================== -->
+<div class="main">
+  <header class="topbar">
+    <button type="button" class="icon-btn only-mobile" id="btnMenu" aria-label="Buka menu"><i data-ico="menu"></i></button>
+    <div class="crumb"><span class="muted">KosAtlas</span><span class="sep">›</span><b id="crumbPage">Overview</b><span class="pill" id="crumbTag">Ringkasan</span></div>
+    <div class="top-right">
+      <span class="pill mono hide-mobile">WGS84 · EPSG:4326</span>
+      <button type="button" class="btn btn-sm hide-mobile" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><i data-ico="play"></i>Mode Presentasi</button>
+      <a class="btn btn-primary btn-sm" href="#/peta"><i data-ico="map"></i>Buka Peta</a>
+    </div>
+  </header>
+
+  <!-- ============ HALAMAN: OVERVIEW ============ -->
+  <section class="page" data-page="overview">
+    <div class="wrap">
+      <div class="hero">
+        <div>
+          <span class="eyebrow">WebGIS · Undip Tembalang, Semarang</span>
+          <h1>Pilih kos dari <em>fakultasmu</em>.<br>Bukan dari tebakan.</h1>
+          <p class="lead">Bandingkan kos di sekitar Undip berdasarkan waktu jalan kaki nyata ke fakultas, seberapa menanjak rutenya, kewajaran harga, dan fasilitas dalam 5 menit jalan kaki.</p>
+          <div class="row gap">
+            <a class="btn btn-primary" href="#/peta">Eksplorasi Peta <i data-ico="arrow"></i></a>
+            <a class="btn" href="#/ideal"><i data-ico="target"></i>Cari Kos Ideal</a>
+          </div>
+        </div>
+        <div class="hero-kpi" id="ovKpi"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h3>Sebaran harga kos per kategori</h3><p class="muted">Klik salah satu kategori untuk langsung membuka peta yang sudah tersaring.</p></div>
+          <a class="btn btn-soft btn-sm" href="#/peta">Buka Peta Penuh <i data-ico="external"></i></a>
+        </div>
+        <div class="kat-grid" id="ovKategori"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><h3>Fakultas dengan pilihan kos terbanyak</h3><p class="muted">Jumlah kos yang terjangkau ≤ 15 menit jalan kaki</p></div><a class="link" href="#/statistik">Statistik <i data-ico="external"></i></a></div>
+          <div id="ovFakultas" class="rank"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Kos termurah per fakultas</h3><p class="muted">Pilihan termurah dalam ≤ 15 menit jalan kaki</p></div></div>
+          <div id="ovMurah" class="rank"></div>
+        </div>
+      </div>
+
+      <h2 class="sec-title">Cara KosAtlas membantu memilih kos</h2>
+      <p class="muted sec-sub">Empat tahap yang dipakai untuk membantu maba menilai kos sebelum survei langsung.</p>
+      <div class="flow">
+        <a class="flow-item" href="#/peta"><span class="mono">01</span><h4>Jelajahi peta kos</h4><p>Peta titik kos per kategori harga, mode klaster, dan peta kepadatan (heatmap). Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta →</b></a>
+        <a class="flow-item" href="#/peta"><span class="mono">02</span><h4>Analisis jaringan</h4><p>Rute tercepat (Dijkstra) dari kos ke fakultas di jaringan jalan OSM, dengan kecepatan jalan kaki menurut tanjakan (fungsi Tobler).</p><b>Lihat rute →</b></a>
+        <a class="flow-item" href="#/statistik"><span class="mono">03</span><h4>Analisis harga</h4><p>Harga dibandingkan median kos sejenis dalam radius 1,5 km sehingga terlihat mana yang wajar dan mana yang kemahalan.</p><b>Lihat statistik →</b></a>
+        <a class="flow-item" href="#/panduan"><span class="mono">04</span><h4>Keputusan</h4><p>Bandingkan hingga 3 kos berdampingan, ukur jarak/buffer sendiri, lalu cek ulang di sumber dan survei langsung.</p><b>Baca panduan →</b></a>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div><h3>Kredibilitas &amp; asal data</h3><p class="muted">Semua angka berasal dari data yang benar-benar ditemukan. Data yang tidak tercantum di sumber ditulis apa adanya, tidak dikarang.</p></div><a class="btn btn-sm" href="#/katalog">Katalog lengkap</a></div>
+        <div class="table-wrap"><table class="tbl" id="ovDataset"></table></div>
+      </div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <!-- ============ HALAMAN: PETA INTERAKTIF ============ -->
+  <section class="page page-map" data-page="peta">
+    <!-- Panel kontrol kiri -->
+    <aside class="ctrl" id="ctrl">
+      <div class="ctrl-head">
+        <div><b>Kontrol Spasial</b><small class="muted"><span data-n="kos">97</span> kos · <span data-n="fak">13</span> fakultas tujuan</small></div>
+        <button type="button" class="btn btn-soft btn-sm" id="btnLokasi" title="Tampilkan lokasi saya"><i data-ico="locate"></i>Lokasi</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="filter">Filter</button>
+        <button type="button" class="tab" data-tab="daftar">Daftar <span class="count" id="tabCount">66</span></button>
+        <button type="button" class="tab" data-tab="layer">Layer &amp; Legenda</button>
+      </div>
+
+      <!-- TAB FILTER -->
+      <div class="tab-body" data-body="filter">
+        <div class="blk">
+          <label class="lbl" for="inpCari">Cari nama kos</label>
+          <div class="search"><i data-ico="search"></i><input id="inpCari" type="search" placeholder="mis. Wisma, Griya, Pelangi…" autocomplete="off"></div>
+        </div>
+        <div class="blk">
+          <label class="lbl" for="selFakultas">Fakultas tujuan</label>
+          <select id="selFakultas"></select>
+          <div class="seg" role="group" aria-label="Moda perjalanan">
+            <button type="button" class="active" data-moda="jalan">Jalan kaki</button>
+            <button type="button" data-moda="motor">Motor</button>
+          </div>
+        </div>
+        <div class="blk stat-box" id="statAktif"></div>
+        <div class="blk">
+          <span class="lbl">Kategori harga / bulan</span>
+          <div class="kat-chips" id="chipHarga"></div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Tipe kos</span>
+          <div class="seg seg-4" id="segTipe">
+            <button type="button" class="active" data-tipe="">Semua</button>
+            <button type="button" data-tipe="Putri">Putri</button>
+            <button type="button" data-tipe="Putra">Putra</button>
+            <button type="button" data-tipe="Campur">Campur</button>
+          </div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Waktu tempuh maksimal</span>
+          <div class="seg seg-5" id="segWaktu">
+            <button type="button" class="active" data-w="999">Semua</button>
+            <button type="button" data-w="5">≤5′</button>
+            <button type="button" data-w="10">≤10′</button>
+            <button type="button" data-w="15">≤15′</button>
+            <button type="button" data-w="20">≤20′</button>
+          </div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Fasilitas &amp; kondisi</span>
+          <div class="toggles">
+            <label><input type="checkbox" id="cbAC"><span>AC</span></label>
+            <label><input type="checkbox" id="cbKM"><span>KM dalam</span></label>
+            <label><input type="checkbox" id="cbWifi"><span>WiFi</span></label>
+            <label><input type="checkbox" id="cb24"><span>Akses 24 jam</span></label>
+            <label><input type="checkbox" id="cbDatar"><span>Tidak menanjak berat</span></label>
+            <label><input type="checkbox" id="cbWajar"><span>Harga wajar/murah</span></label>
+            <label><input type="checkbox" id="cbRating"><span>★ Rating 4,5+ (Google)</span></label>
+          </div>
+        </div>
+        <div class="blk row gap">
+          <button type="button" class="btn grow" id="btnReset"><i data-ico="reset"></i>Reset</button>
+          <button type="button" class="btn btn-primary grow" id="btnLihatDaftar">Lihat <span id="btnLihatJumlah">66</span> kos</button>
+        </div>
+        <div class="blk row gap">
+          <button type="button" class="btn btn-sm grow" data-export="geojson"><i data-ico="download"></i>GeoJSON</button>
+          <button type="button" class="btn btn-sm grow" data-export="csv"><i data-ico="download"></i>CSV</button>
+        </div>
+      </div>
+
+      <!-- TAB DAFTAR -->
+      <div class="tab-body" data-body="daftar" hidden>
+        <div class="blk row gap list-tools">
+          <select id="selUrut" aria-label="Urutkan">
+            <option value="waktu">Tercepat ke fakultas</option>
+            <option value="murah">Harga termurah</option>
+            <option value="mahal">Harga termahal</option>
+            <option value="naik">Paling sedikit tanjakan</option>
+            <option value="fasilitas">Fasilitas sekitar terbanyak</option>
+            <option value="rasio">Paling “murah” vs median</option>
+            <option value="rating">Rating Google tertinggi</option>
+          </select>
+        </div>
+        <div class="list-info muted" id="listInfo"></div>
+        <div class="list" id="daftarKos"></div>
+      </div>
+
+      <!-- TAB LAYER -->
+      <div class="tab-body" data-body="layer" hidden>
+        <div class="blk">
+          <span class="lbl">Mode visualisasi kos</span>
+          <div class="radio-list" id="modeList">
+            <label><input type="radio" name="mode" value="titik" checked><span><b>Titik per kategori harga</b><small>Warna = kategori harga</small></span></label>
+            <label><input type="radio" name="mode" value="klaster"><span><b>Klaster titik</b><small>Dikelompokkan otomatis sesuai zoom</small></span></label>
+            <label><input type="radio" name="mode" value="heat"><span><b>Heatmap kepadatan</b><small>Konsentrasi kos (relatif)</small></span></label>
+          </div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Overlay</span>
+          <div class="check-list">
+            <label><input type="checkbox" id="ovZona" checked><span class="sw-zone"></span>Zona jangkauan jalan kaki (5/10/15′)</label>
+            <label><input type="checkbox" id="ovFak" checked><span class="sw-fak">FT</span>Gedung fakultas</label>
+          </div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Fasilitas sekitar (OpenStreetMap)</span>
+          <div class="check-list" id="fasList"></div>
+        </div>
+        <div class="blk">
+          <span class="lbl">Peta dasar</span>
+          <div class="base-grid" id="baseList"></div>
+        </div>
+        <div class="blk legend-box">
+          <span class="lbl">Legenda kartografis</span>
+          <div id="legendKos"></div>
+          <div class="legend-row"><span class="sw-line"></span>Rute ke fakultas (jalan kaki)</div>
+          <div class="legend-row"><span class="sw-circle"></span>Radius 400 m dari kos terpilih</div>
+          <p class="muted small">Sistem koordinat WGS 84 (EPSG:4326). Waktu tempuh dihitung dari jaringan jalan OSM, bukan garis lurus.</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Peta -->
+    <div class="map-area">
+      <div id="map" aria-label="Peta kos sekitar Undip Tembalang"></div>
+
+      <div class="map-status" id="mapStatus"></div>
+
+      <div class="toolbar" id="toolbar">
+        <button type="button" data-tool="jarak"><i data-ico="ruler"></i>Jarak</button>
+        <button type="button" data-tool="buffer"><i data-ico="buffer"></i>Buffer</button>
+        <button type="button" data-tool="koordinat"><i data-ico="crosshair"></i>Koordinat</button>
+        <button type="button" class="danger" id="btnHapus" hidden><i data-ico="trash"></i>Hapus</button>
+      </div>
+      <div class="inspector" id="inspector" hidden></div>
+
+      <div class="map-btns">
+        <button type="button" class="icon-btn" id="btnZoomIn" title="Perbesar">+</button>
+        <button type="button" class="icon-btn" id="btnZoomOut" title="Perkecil">−</button>
+        <button type="button" class="icon-btn" id="btnHome" title="Kembali ke tampilan awal"><i data-ico="reset"></i></button>
+        <button type="button" class="icon-btn" id="btnFull" title="Layar penuh"><i data-ico="expand"></i></button>
+        <div class="north" title="Arah utara"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 0 L18 26 L10 20 L2 26 Z" fill="#0F172A"/><path d="M10 0 L10 20 L2 26 Z" fill="#94A3B8"/></svg><span>U</span></div>
+      </div>
+
+      <!-- Panel bawah: distribusi harga + slider -->
+      <div class="dock" id="dock">
+        <div class="dock-head">
+          <div><b>Distribusi harga</b><span class="muted" id="dockInfo"></span></div>
+          <button type="button" class="icon-btn sm" id="btnDock" title="Sembunyikan/tampilkan"><i data-ico="chevron"></i></button>
+        </div>
+        <div class="dock-body">
+          <div class="histo" id="histo"></div>
+          <div class="range2">
+            <input type="range" id="hMin" min="500000" max="3000000" step="50000" value="500000" aria-label="Harga minimum">
+            <input type="range" id="hMax" min="500000" max="3000000" step="50000" value="3000000" aria-label="Harga maksimum">
+          </div>
+          <div class="range-labels mono"><span>Rp500rb</span><span>Rp1jt</span><span>Rp1,5jt</span><span>Rp2jt</span><span>Rp2,5jt</span><span>Rp3jt</span></div>
+        </div>
+      </div>
+
+      <div class="coords mono" id="coords">Arahkan kursor ke peta</div>
+
+      <!-- Laci detail kos -->
+      <div class="drawer" id="detail" hidden><div id="detailIsi"></div></div>
+
+      <!-- Baki bandingkan -->
+      <div class="compare-tray" id="tray" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============ HALAMAN: CARI KOS IDEAL (SPK metode SAW) ============ -->
+  <section class="page" data-page="ideal">
+    <div class="wrap">
+      <div class="page-head">
+        <div><span class="eyebrow">Sistem Pendukung Keputusan · metode SAW</span>
+          <h1 class="h1">Cari kos ideal versimu</h1>
+          <p class="muted">Atur apa yang paling penting buatmu. Setiap kos diberi <b>skor 0–100</b> dari beberapa kriteria sesuai bobot yang kamu pilih, lalu 5 terbaik langsung tampil di peta.</p></div>
+      </div>
+      <div class="ideal-grid">
+        <div class="card ideal-form">
+          <span class="lbl">Mulai cepat</span>
+          <div class="preset" id="rkPreset">
+            <button type="button" data-p="seimbang">⚖️ Seimbang</button>
+            <button type="button" data-p="hemat">💸 Paling hemat</button>
+            <button type="button" data-p="capek">🦵 Anti-capek</button>
+            <button type="button" data-p="nyaman">🛋️ Nyaman</button>
+          </div>
+          <div class="blk">
+            <label class="lbl" for="rkFak">Kuliah di</label>
+            <select id="rkFak"></select>
+          </div>
+          <div class="blk">
+            <span class="lbl">Budget maksimal / bulan: <b id="rkBudgetTeks" class="accent-text"></b></span>
+            <input type="range" id="rkBudget" min="600000" max="3000000" step="50000" value="1500000" class="range1">
+          </div>
+          <div class="blk">
+            <span class="lbl">Tipe kos</span>
+            <div class="seg" id="rkTipe"><button type="button" class="active" data-tipe="">Semua</button><button type="button" data-tipe="Putri">Putri</button><button type="button" data-tipe="Putra">Putra</button><button type="button" data-tipe="Campur">Campur</button></div>
+          </div>
+          <div class="blk">
+            <span class="lbl">Wajib ada</span>
+            <div class="toggles" id="rkWajib">
+              <label><input type="checkbox" value="ac"><span>AC</span></label>
+              <label><input type="checkbox" value="km_dalam"><span>KM dalam</span></label>
+              <label><input type="checkbox" value="wifi"><span>WiFi</span></label>
+              <label><input type="checkbox" value="akses_24_jam"><span>Akses 24 jam</span></label>
+            </div>
+          </div>
+          <div class="blk">
+            <span class="lbl">Seberapa penting? (bobot 0–5)</span>
+            <div class="bobot" id="rkBobot"></div>
+          </div>
+        </div>
+        <div class="ideal-hasil">
+          <div class="card ideal-map-card"><div id="rkMap"></div><div class="rk-map-note muted small" id="rkInfo"></div></div>
+          <div id="rkList" class="rk-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Bagaimana skornya dihitung?</h3>
+        <div class="saw-steps">
+          <div><b>1. Saring</b><p>Kos yang melewati budget, beda tipe, atau tidak punya fasilitas wajib langsung dicoret. Kos yang belum ada data harganya tidak ikut dinilai.</p></div>
+          <div><b>2. Samakan skala</b><p>Tiap kriteria diubah ke skala 0–1 (normalisasi min–max). Untuk waktu, harga, dan tanjakan: <i>makin kecil makin bagus</i>. Untuk fasilitas: <i>makin banyak makin bagus</i>.</p></div>
+          <div><b>3. Kalikan bobot</b><p>Nilai tiap kriteria dikali bobot yang kamu atur, lalu dijumlah: <code>Skor = Σ (bobot × nilai) ÷ Σ bobot × 100</code>.</p></div>
+          <div><b>4. Urutkan</b><p>Kos dengan skor tertinggi = paling cocok dengan prioritasmu. Warna batang menunjukkan kriteria mana yang paling menyumbang skor.</p></div>
+        </div>
+      </div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <!-- ============ HALAMAN: STATISTIK ============ -->
+  <!-- ============ HALAMAN: CERITA KOS (STORY MAP) ============ -->
+  <section class="page" data-page="cerita">
+    <div class="st-hero">
+      <div id="stHeroMap" class="st-hero-map" aria-hidden="true"></div>
+      <div class="st-hero-isi">
+        <div class="st-paper">
+          <span class="tape kiri"></span><span class="tape kanan"></span>
+          <span class="eyebrow">Story Map · KosAtlas Undip</span>
+          <h1>Cerita mencari kos<br>di <em>Tembalang</em></h1>
+          <p class="lead">Kampus berbukit, harga beragam, dan ulasan penghuni. Gulir ke bawah, peta akan bercerita bab demi bab. Semua angka diambil langsung dari data kami.</p>
+          <div class="st-meta" id="stMeta"></div>
+          <a class="btn btn-primary" href="#/cerita" id="stMulai">Mulai cerita ↓</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="st-scrolly">
+      <div class="st-teks" id="stBab"></div>
+      <div class="st-peta">
+        <div class="st-peta-box">
+          <div id="stMap"></div>
+          <div class="st-cap" id="stCap"></div>
+          <div class="st-leg" id="stLeg" hidden></div>
+          <div class="st-prog"><i id="stProg"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <h2 class="sec-title">Profil kos pilihan</h2>
+      <p class="muted sec-sub">Dipilih otomatis dari data: rating terbaik di tiap kategori harga (minimal 10 ulasan Google), kos yang paling banyak diulas, dan kos terdekat ke FK. Teks profil disusun dari angka hasil analisis, bukan karangan.</p>
+      <div class="st-profil" id="stProfil"></div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <section class="page" data-page="statistik">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1 class="h1">Statistik kos sekitar Undip</h1><p class="muted">Ringkasan angka dari <span data-n="kos">97</span> kos. Grafik harga hanya memakai <span data-n="harga">66</span> kos yang harganya diketahui. Pilih fakultas untuk menghitung ulang waktu tempuh.</p></div>
+        <label class="inline-select">Fakultas<select id="stFakultas"></select></label>
+      </div>
+      <div class="kpi-row" id="stKpi"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-head"><div><h3>Harga vs waktu jalan kaki</h3><p class="muted">Tiap titik = 1 kos. Klik titik untuk membukanya di peta.</p></div></div><div id="stScatter" class="chart"></div></div>
+        <div class="card"><div class="card-head"><div><h3>Histogram harga per bulan</h3><p class="muted">Interval Rp250 ribu, diwarnai menurut kategori</p></div></div><div id="stHisto" class="chart"></div></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><div class="card-head"><div><h3>Median harga per tipe</h3></div></div><div id="stTipe" class="rank"></div></div>
+        <div class="card"><div class="card-head"><div><h3>Tingkat tanjakan rute</h3><p class="muted">ke fakultas terpilih</p></div></div><div id="stTanjak" class="rank"></div></div>
+        <div class="card"><div class="card-head"><div><h3>Label harga wajar</h3></div></div><div id="stWajar" class="rank"></div></div>
+      </div>
+      <div class="card"><div class="card-head"><div><h3>Waktu jalan kaki median ke tiap fakultas</h3><p class="muted">Dari seluruh <span data-n="kos">97</span> kos · garis tipis = tercepat</p></div></div><div id="stFak" class="rank"></div></div>
+      <div class="card"><div class="card-head"><div><h3>Rata-rata fasilitas dalam 400 m per kategori harga</h3></div></div><div class="table-wrap"><table class="tbl" id="stFas"></table></div></div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <!-- ============ HALAMAN: KATALOG DATA ============ -->
+  <section class="page" data-page="katalog">
+    <div class="wrap">
+      <div class="page-head">
+        <div><h1 class="h1">Katalog data &amp; tabel atribut</h1><p class="muted">Inventaris dataset yang dipakai, plus tabel atribut seluruh kos yang bisa dicari, diurutkan, dan diekspor.</p></div>
+        <div class="seg" id="katTabs"><button type="button" class="active" data-kt="kos">Tabel Kos (<span data-n="kos">97</span>)</button><button type="button" data-kt="dataset">Dataset (7)</button></div>
+      </div>
+      <div data-kbody="kos">
+        <div class="card">
+          <div class="row gap wrap-row">
+            <div class="search grow"><i data-ico="search"></i><input id="ktCari" type="search" placeholder="Cari nama, tipe, kecamatan…"></div>
+            <div class="seg" id="ktTipe"><button type="button" class="active" data-tipe="">Semua</button><button type="button" data-tipe="Putri">Putri</button><button type="button" data-tipe="Putra">Putra</button><button type="button" data-tipe="Campur">Campur</button></div>
+            <button type="button" class="btn btn-sm" data-export="csv"><i data-ico="download"></i>CSV</button>
+            <button type="button" class="btn btn-sm" data-export="geojson"><i data-ico="download"></i>GeoJSON</button>
+          </div>
+          <p class="muted small" id="ktInfo"></p>
+          <div class="table-wrap tall"><table class="tbl tbl-sort" id="ktTabel"></table></div>
+        </div>
+      </div>
+      <div data-kbody="dataset" hidden>
+        <div class="card"><div class="table-wrap"><table class="tbl" id="ktDataset"></table></div></div>
+        <div class="card"><h3>Skema atribut kos</h3><div class="table-wrap"><table class="tbl" id="ktSkema"></table></div></div>
+      </div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <!-- ============ HALAMAN: PANDUAN ============ -->
+  <section class="page" data-page="panduan">
+    <div class="wrap">
+      <div class="page-head"><div><h1 class="h1">Panduan memilih kos untuk maba</h1><p class="muted">Cara memakai WebGIS ini dan hal yang perlu dicek sebelum membayar kos.</p></div></div>
+      <div class="search wide"><i data-ico="search"></i><input id="pdCari" type="search" placeholder="Cari panduan (mis. tanjakan, harga, jam malam)…"></div>
+      <div class="seg chips-row" id="pdKat"></div>
+      <div class="guide-grid" id="pdGrid"></div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+
+  <!-- ============ HALAMAN: METODE & TENTANG ============ -->
+  <section class="page" data-page="tentang">
+    <div class="wrap narrow">
+      <h1 class="h1">Metode &amp; tentang</h1>
+      <p class="lead">KosAtlas Undip adalah WebGIS tugas mata kuliah untuk membantu mahasiswa baru Universitas Diponegoro memilih kos di sekitar kampus Tembalang. Fokusnya bukan jual-beli kamar, tetapi <b>analisis lokasi</b> sebelum survei.</p>
+      <div class="card"><h3>Metode analisis spasial</h3><div class="method" id="tgMetode"></div></div>
+      <div class="card"><h3>Sumber data</h3><div class="table-wrap"><table class="tbl" id="tgSumber"></table></div></div>
+      <div class="card"><h3>Keterbatasan</h3><ul class="ul" id="tgBatas"></ul></div>
+      <div class="card"><h3>Teknologi</h3><p>Leaflet 1.9 · Leaflet.markercluster · Leaflet.heat · Python (shapely, openpyxl) untuk pengolahan data. Seluruh data dibundel dalam <code>data/data.js</code> sehingga website bisa dibuka tanpa server.</p></div>
+    </div>
+    <footer class="foot" data-foot></footer>
+  </section>
+</div>
+
+<!-- Modal umum (bandingkan, panduan) -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true">
+    <button type="button" class="icon-btn modal-x" id="modalX" aria-label="Tutup"><i data-ico="x"></i></button>
+    <div id="modalIsi"></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<!-- Kartu Mode Presentasi (tur otomatis) -->
+<div class="tur" id="tur" hidden>
+  <div class="tur-top"><span class="pill" id="turNo"></span><button type="button" class="icon-btn sm" id="turX" aria-label="Keluar dari mode presentasi"><i data-ico="x"></i></button></div>
+  <h4 id="turJudul"></h4>
+  <p id="turTeks"></p>
+  <div class="tur-bar"><span id="turBar"></span></div>
+  <div class="row gap"><button type="button" class="btn btn-sm" id="turPrev">← Sebelumnya</button><button type="button" class="btn btn-sm btn-primary grow" id="turNext">Lanjut →</button></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="data/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
