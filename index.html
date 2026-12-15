@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Kost For You — Undip Edition</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=4">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=5">
   <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 <body>
 
@@ -464,7 +464,7 @@
 
 <!-- Kartu Mode Presentasi (tur otomatis) -->
 <div class="tur" id="tur" hidden>
-  <div class="tur-top"><span class="pill" id="turNo"></span><button type="button" class="icon-btn sm" id="turX" aria-label="Keluar dari mode presentasi"><i data-ico="x"></i></button></div>
+  <div class="tur-top"><span class="pill" id="turNo"></span><span class="pill mono tur-waktu" id="turWaktu" title="Waktu presentasi berjalan">⏱ 0:00 / 5:00</span><button type="button" class="icon-btn sm" id="turX" aria-label="Keluar dari mode presentasi"><i data-ico="x"></i></button></div>
   <h4 id="turJudul"></h4>
   <p id="turTeks"></p>
   <div class="tur-bar"><span id="turBar"></span></div>
@@ -474,7 +474,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=" crossorigin="anonymous"></script>
-<script src="data/data.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="data/data.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

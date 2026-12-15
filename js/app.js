@@ -1088,28 +1088,77 @@ function resetPetaTur() {
   $$('#modeList input').forEach(r => { r.checked = r.value === 'titik'; });
   sinkronUI(); gambarUlang();
 }
+// Tur ±5 menit. "detik" = jatah waktu bicara tiap langkah (total 300 detik).
+const kosContohTur = () => {
+  const c = hasilFilter().filter(p => adaHarga(p) && p.foto && p.foto.length);
+  return [...c].sort((a, b) => skorRating(b) - skorRating(a))[0] || hasilFilter().filter(adaHarga)[0];
+};
 const TUR = [
-  { hash: '#/', fokus: '.hero', judul: 'Masalahnya', teks: 'Maba sering memilih kos dari tulisan "dekat Undip". Padahal kampus Tembalang luas dan berbukit. Kost For You menilai kos dari lokasinya: waktu jalan kaki nyata, tanjakan, harga wajar, dan fasilitas sekitar.' },
-  { hash: '#/', fokus: '#ovKategori', judul: 'Data nyata + kurasi harga', teks: `${KOS.length} kos: ${KOS_HARGA().length} lengkap dari Mamikos dan ${KOS.length - KOS_HARGA().length} dari direktori publik (abu-abu, harga belum ada). Dikelompokkan ke 4 kategori harga sesuai permintaan kurasi.` },
-  { hash: '#/peta', fokus: '#map', judul: 'Pilih fakultas → zona jangkauan', teks: 'Contoh: mahasiswa Fakultas Kedokteran. Area biru = bisa dicapai 5/10/15 menit jalan kaki, dihitung mengikuti jalan sungguhan (algoritma Dijkstra), bukan lingkaran.',
+  { detik: 20, hash: '#/', fokus: '.hero', judul: 'Masalahnya',
+    teks: 'Maba sering memilih kos hanya dari tulisan "dekat Undip". Padahal kampus Tembalang luas dan berbukit. Kost For You menilai kos dari lokasinya: waktu jalan kaki nyata ke fakultas, tanjakan, harga wajar, fasilitas sekitar, dan rating penghuni.' },
+  { detik: 20, hash: '#/', fokus: '#ovKategori', judul: 'Data nyata + kurasi harga',
+    teks: `${KOS.length} kos: ${KOS_HARGA().length} lengkap dari Mamikos dan ${KOS.length - KOS_HARGA().length} dari direktori publik (abu-abu, harga belum ada). Semuanya dikelompokkan ke 4 kategori harga. Setiap data mencantumkan sumber dan tanggal, tidak ada yang dikarang.` },
+  { detik: 25, hash: '#/peta', fokus: '#map', judul: 'Pilih fakultas → zona jangkauan',
+    teks: 'Contoh: mahasiswa Fakultas Kedokteran. Area biru = bisa dicapai 5, 10, dan 15 menit jalan kaki. Dihitung mengikuti jalan sungguhan (algoritma Dijkstra), bukan lingkaran jarak lurus.',
     aksi: () => { resetPetaTur(); gantiFakultas('FK'); } },
-  { hash: '#/peta', fokus: '#chipHarga', judul: 'Kurasi: filter harga & waktu', teks: 'Pilih kategori Hemat + Menengah dan waktu ≤ 20 menit. Peta, daftar, angka "Terfilter", dan median harga langsung berubah. Temuan menarik: dalam data ini, belum ada kos Hemat/Menengah yang ≤ 15 menit jalan kaki dari FK.',
+  { detik: 25, hash: '#/peta', fokus: '#chipHarga', judul: 'Kurasi: filter harga, waktu, rating',
+    teks: 'Pilih Hemat + Menengah dan waktu ≤ 20 menit: peta, daftar, dan median harga langsung berubah. Ada juga filter ★ Rating 4,5+ dan urutan rating Google. Temuan: belum ada kos Hemat/Menengah yang ≤ 15 menit jalan kaki dari FK.',
     aksi: () => { bukaTab('filter'); state.kategori = new Set(['hemat', 'menengah']); state.waktuMaks = 20; sinkronUI(); gambarUlang(); } },
-  { hash: '#/peta', fokus: '#detail', judul: 'Detail kos: tanjakan & harga wajar', teks: 'Rute jalan kaki di peta, grafik tanjakan (gerakkan kursor di grafik → titik merah ikut bergerak di peta), pengukur harga wajar, dan fasilitas dalam 400 m.',
-    aksi: () => { const h = hasilFilter().filter(adaHarga)[0]; if (h) pilihKos(h.id); } },
-  { hash: '#/peta', fokus: '#inspector', judul: 'Alat analisis: Buffer 400 m', teks: 'Lingkaran 400 m (± 5 menit jalan) dari gedung FK: berapa kos per kategori harga, median harganya, dan fasilitas apa saja di dalamnya.',
+  { detik: 25, hash: '#/peta', fokus: '#detail .media', judul: 'Detail kos: foto, Street View, rating',
+    teks: 'Klik satu kos: ada galeri foto dari sumber, Street View di depan kos, dan citra satelit. Di bawahnya ada rating Google Maps beserta jumlah ulasan, plus tombol untuk membaca ulasannya langsung.',
+    aksi: () => { const h = kosContohTur(); if (h) pilihKos(h.id); } },
+  { detik: 20, hash: '#/peta', fokus: '#detail .d-sec.profile', judul: 'Rute & grafik tanjakan',
+    teks: 'Rute jalan kaki tergambar di peta. Grafik ini menunjukkan naik-turunnya jalan (fungsi Tobler: makin menanjak, makin lambat). Gerakkan kursor di grafik, titik merah di peta ikut bergerak.',
+    aksi: () => { if ($('detail').hidden) { const h = kosContohTur(); if (h) pilihKos(h.id); } } },
+  { detik: 20, hash: '#/peta', fokus: '#inspector', judul: 'Alat analisis: Buffer 400 m',
+    teks: 'Lingkaran 400 m (± 5 menit jalan) dari gedung FK: berapa kos per kategori harga, median harganya, dan fasilitas apa saja di dalamnya. Ada juga alat ukur jarak dan koordinat.',
     aksi: () => { if (!$('detail').hidden) tutupDetail(); state.bufferR = 400; setTool('buffer'); analisisBuffer(latlngFak('FK')); map.flyTo(latlngFak('FK'), 16, { duration: .6 }); } },
-  { hash: '#/peta', fokus: '#map', judul: 'Heatmap kepadatan kos', teks: 'Mode heatmap menunjukkan di mana kos paling padat (merah) dan paling jarang (biru). Ada juga mode klaster dan 4 peta dasar di tab Layer & Legenda.',
+  { detik: 15, hash: '#/peta', fokus: '#map', judul: 'Heatmap kepadatan kos',
+    teks: 'Mode heatmap: merah = kos paling padat, biru = jarang. Ada juga mode klaster dan 4 peta dasar (jalan, abu-abu, topografi, satelit).',
     aksi: () => { resetPetaTur(); state.mode = 'heat'; $$('#modeList input').forEach(r => { r.checked = r.value === 'heat'; }); gambarUlang(); tampilanAwal(); } },
-  { hash: '#/ideal', fokus: '#rkList', judul: 'Cari Kos Ideal (SPK metode SAW)', teks: 'Pengguna mengatur bobot prioritas. Setiap kos diberi skor 0–100, lalu 5 terbaik tampil di peta lengkap dengan rutenya. Contoh: preset "Paling hemat" untuk mahasiswa FK.',
+  { detik: 20, hash: '#/cerita', fokus: '.st-paper', judul: 'Cerita Kos (Story Map)',
+    teks: 'Halaman cerita untuk orang awam: digulir bab demi bab, dan peta di sampingnya ikut bergerak. Semua angka di narasi dihitung langsung dari data.',
+    aksi: () => { window.scrollTo(0, 0); } },
+  { detik: 20, hash: '#/cerita', fokus: '.bab[data-i="4"] .bab-card', judul: 'Contoh bab: maba Kedokteran',
+    teks: (() => {
+      const ps = KOS.map(f => f.properties), fk = (p) => p.ke_fakultas.FK.jalan_menit, murah = (p) => adaHarga(p) && ['hemat', 'menengah'].includes(kat(p.harga_bulan).id);
+      const n15 = ps.filter(p => fk(p) <= 15), m = ps.filter(murah).sort((a, b) => fk(a) - fk(b))[0];
+      const nm = n15.filter(murah).length;
+      return `Bab ini menampilkan zona 15 menit dari FK: ada ${n15.length} kos, tetapi ${nm ? 'yang berkategori Hemat/Menengah hanya ' + nm : 'tidak satu pun yang berkategori Hemat/Menengah'}.${m ? ` Kos murah terdekat ${angka(fk(m), 0)} menit jalan kaki.` : ''} Insight seperti ini tidak terlihat di aplikasi kos biasa.`;
+    })(),
+    aksi: () => { stKeBab && stKeBab(4); } },
+  { detik: 15, hash: '#/cerita', fokus: '#stProfil', judul: 'Profil kos pilihan',
+    teks: 'Kartu profil dipilih otomatis: rating terbaik di tiap kategori harga, kos yang paling banyak diulas, dan kos terdekat ke FK.' },
+  { detik: 25, hash: '#/ideal', fokus: '#rkList', judul: 'Cari Kos Ideal (SPK metode SAW)',
+    teks: 'Pengguna mengatur bobot 6 kriteria: waktu, harga, kedataran rute, fasilitas, harga wajar, dan rating. Setiap kos diberi skor 0–100, lalu 5 terbaik tampil di peta dengan rutenya. Contoh: preset "Paling hemat" untuk FK.',
     aksi: () => { rk.fak = 'FK'; terapkanPreset('hemat'); } },
-  { hash: '#/statistik', fokus: '#stScatter', judul: 'Statistik', teks: 'Grafik harga vs waktu jalan kaki: kos yang dekat tidak selalu mahal. Klik titik mana pun untuk membuka kos itu di peta.' },
-  { hash: '#/katalog', fokus: '#ktTabel', judul: 'Katalog data & ekspor', teks: 'Tabel atribut semua kos bisa dicari, diurutkan, dan diekspor ke CSV atau GeoJSON (bisa dibuka di QGIS).' },
-  { hash: '#/tentang', fokus: '#tgMetode', judul: 'Metode & keterbatasan', teks: 'Sumber data dan metode ditulis terbuka: Dijkstra, fungsi Tobler, isochrone, median harga, dan SAW. Keterbatasannya juga disebutkan. Terima kasih!',
+  { detik: 15, hash: '#/statistik', fokus: '#stScatter', judul: 'Statistik',
+    teks: 'Grafik harga vs waktu jalan kaki: kos yang dekat tidak selalu mahal. Klik titik mana pun untuk membuka kos itu di peta.' },
+  { detik: 15, hash: '#/katalog', fokus: '#ktTabel', judul: 'Katalog data & ekspor',
+    teks: 'Tabel atribut semua kos bisa dicari, diurutkan, dan diekspor ke CSV atau GeoJSON (bisa dibuka di QGIS). Sumber dan tanggal pengambilan setiap dataset tercantum.' },
+  { detik: 20, hash: '#/tentang', fokus: '#tgMetode', judul: 'Metode, online, & keamanan',
+    teks: 'Metode dan keterbatasan ditulis terbuka. Web sudah online di sirlubis.github.io/kost-for-you-undip dengan HTTPS. Web ini statis (tanpa server/database) dan library-nya dikunci SRI. Terima kasih!',
     aksi: () => { if (map) resetPetaTur(); } },
 ];
-function mulaiTur(i) { turAktif = i; $('tur').hidden = false; document.body.classList.add('tur-on'); langkahTur(i); }
+const TUR_TOTAL = TUR.reduce((a, s) => a + s.detik, 0);
+const mmss = (d) => `${Math.floor(d / 60)}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
+let turMulai = 0, turJam = null;
+function jamTur() {
+  if (turAktif < 0) return;
+  const jalan = (Date.now() - turMulai) / 1000;
+  const target = TUR.slice(0, turAktif + 1).reduce((a, s) => a + s.detik, 0);
+  const el = $('turWaktu');
+  el.textContent = `⏱ ${mmss(jalan)} / ${mmss(TUR_TOTAL)}`;
+  el.title = `Langkah ini sebaiknya selesai di menit ${mmss(target)}`;
+  el.classList.toggle('telat', jalan > target + 5);
+}
+function mulaiTur(i) {
+  turAktif = i; $('tur').hidden = false; document.body.classList.add('tur-on');
+  turMulai = Date.now(); clearInterval(turJam); turJam = setInterval(jamTur, 1000);
+  langkahTur(i);
+}
 function selesaiTur() {
+  clearInterval(turJam);
   turAktif = -1; $('tur').hidden = true; document.body.classList.remove('tur-on');
   $$('.tur-fokus').forEach(el => el.classList.remove('tur-fokus'));
   if (map) resetPetaTur();
@@ -1119,7 +1168,7 @@ function langkahTur(i) {
   if (i >= TUR.length) return selesaiTur();
   turAktif = i;
   const s = TUR[i];
-  $('turNo').textContent = `Langkah ${i + 1} dari ${TUR.length}`;
+  $('turNo').textContent = `Langkah ${i + 1} dari ${TUR.length}`; jamTur();
   $('turJudul').textContent = s.judul; $('turTeks').textContent = s.teks;
   $('turBar').style.width = ((i + 1) / TUR.length * 100) + '%';
   $('turPrev').disabled = i === 0;
@@ -1259,7 +1308,7 @@ function gambarKatalog() {
    Bab-bab cerita di kiri; peta di kanan ikut bergerak saat digulir.
    Semua angka di narasi DIHITUNG dari data (tidak ada angka karangan).
    ========================================================= */
-let stUlang = null, stMap = null, stLyr = null, stBase = {}, stBaseAktif = null, stBab = -1;
+let stUlang = null, stKeBab = null, stMap = null, stLyr = null, stBase = {}, stBaseAktif = null, stBab = -1;
 const KOSP = () => KOS.map(f => f.properties);
 const ll = (p) => { const [lng, lat] = P(p.id).geometry.coordinates; return [lat, lng]; };
 const fakLL = (kode) => { const f = FAKULTAS.find(x => x.properties.kode === kode); return [f.geometry.coordinates[1], f.geometry.coordinates[0]]; };
@@ -1442,6 +1491,7 @@ function buatCerita() {
     stMap.invalidateSize(); stLyr.clearLayers(); BAB[i].peta();
   };
   stUlang = () => { const i = Math.max(stBab, 0); stBab = -1; aktifkan(i); };
+  stKeBab = (i) => { stBab = -1; aktifkan(i); };
   // bab aktif = bab yang sedang berada di tengah layar
   const babEl = $$('#stBab .bab');
   const cekBab = () => {

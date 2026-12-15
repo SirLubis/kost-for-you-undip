@@ -29,35 +29,40 @@
 - Buka sekali halaman **Peta Interaktif** dan **Cari Kos Ideal** supaya petanya sudah termuat.
 - Siapkan cadangan: file `index.html` di laptop dan screenshot beberapa halaman.
 
-## C. Cara paling gampang: tombol **Mode Presentasi**
+## C. Cara paling gampang: tombol **Mode Presentasi** (± 5 menit)
 
-Di kanan atas ada tombol **▶ Mode Presentasi**. Klik tombol itu, lalu website akan berjalan sendiri langkah
-demi langkah (11 langkah). Setiap langkah membuka halaman yang tepat, menyalakan fitur yang dibahas, dan
+Di kanan atas ada tombol **▶ Mode Presentasi**. Klik tombol itu, lalu website berjalan langkah demi langkah
+(**15 langkah, total ± 5 menit**). Setiap langkah membuka halaman yang tepat, menyalakan fitur yang dibahas, dan
 menampilkan kotak penjelasan di kiri bawah.
 
 - Pindah langkah: tombol **Lanjut →**, atau tombol panah **→** dan **←** di keyboard.
 - Keluar: tombol **×** atau tombol **Esc**.
+- Di kotak itu ada **jam ⏱** (misalnya `⏱ 1:20 / 5:00`). Warnanya **hijau** kalau kamu tepat waktu, dan berubah
+  **kuning** kalau kamu sudah melewati jatah waktu langkah itu. Kalau kuning, langsung klik **Lanjut**.
 - Kamu cukup **membaca atau menjelaskan ulang isi kotak** itu dengan bahasamu sendiri.
 
-## D. Naskah presentasi (± 8 menit)
+## D. Naskah presentasi (± 5 menit, sama dengan urutan Mode Presentasi)
 
 Kalimat di bawah boleh dibaca langsung atau diubah dengan gaya bicaramu sendiri.
-Kolom kiri adalah yang ditampilkan di layar, kolom kanan adalah yang kamu ucapkan.
+Kolom "Menit" adalah target kapan langkah itu sudah selesai.
 
-| # | Di layar | Yang diucapkan |
-|---|---|---|
-| 1 | **Overview**, bagian atas | "Selamat siang. Saya membuat **Kost For You (Undip Edition)**, WebGIS untuk membantu maba memilih kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*. Padahal kampus Tembalang luas dan berbukit. Jarak 1 km bisa terasa berat kalau jalannya menanjak." |
-| 2 | Kartu kategori harga | "Datanya nyata. Ada 97 kos: 66 lengkap dari Mamikos, dan 31 dari direktori publik Google Maps, misalnya Kost Putra Aston Duta di dekat FK. Yang 31 ini belum ada harganya, jadi saya beri warna abu-abu, tidak saya karang. Kos dikelompokkan ke 4 kategori harga: Hemat, Menengah, Nyaman, Eksklusif." |
-| 3 | **Peta**, pilih **Fakultas Kedokteran** | "Misalnya saya mahasiswa FK. Area biru ini adalah area yang bisa dicapai 5, 10, dan 15 menit jalan kaki. Bentuknya tidak bulat karena dihitung mengikuti jalan sungguhan dengan algoritma Dijkstra." |
-| 4 | Klik **Hemat** + **Menengah**, waktu **≤20′** | "Ini fitur kurasi. Saya pilih kategori Hemat dan Menengah, maksimal 20 menit. Peta dan daftarnya langsung berubah. Temuan menariknya, dalam data ini belum ada kos Hemat atau Menengah yang 15 menit atau kurang dari FK." |
-| 5 | Klik satu kos | "Kalau satu kos diklik, muncul foto kosnya, *Street View* di depan kos, dan citra satelit. Jadi maba bisa melihat lingkungan sekitar kos tanpa harus datang dulu. Lalu ada rutenya, grafik tanjakannya, dan pengukur harga wajar. *(gerakkan kursor di grafik)* Kalau kursor saya gerakkan di grafik, titik merah di peta menunjukkan di mana tanjakannya. Harga wajar artinya harga kos ini dibandingkan dengan harga tengah kos sejenis di sekitarnya." |
-| 6 | Toolbar **Buffer**, klik dekat FK | "Ada juga alat analisis GIS. Buffer 400 meter dari FK: di dalam lingkaran ini ada sekian kos dan sekian fasilitas seperti warung makan, laundry, dan ATM." |
-| 7 | Tab **Layer & Legenda**, mode **Heatmap** | "Heatmap menunjukkan di mana kos paling padat. Peta dasarnya juga bisa diganti ke satelit atau topografi." |
-| 8 | **Cari Kos Ideal**, preset **Paling hemat** | "Ini fitur yang tidak ada di Mamikos. Pengguna cukup mengatur apa yang penting buatnya: dekat, murah, tidak menanjak, atau fasilitas. Setiap kos diberi skor 0 sampai 100 dengan metode **SAW**, salah satu metode sistem pendukung keputusan. Lima kos terbaik langsung tampil di peta beserta rutenya." |
-| 9 | **Statistik**, grafik titik | "Di halaman statistik terlihat bahwa kos yang dekat tidak selalu mahal. Setiap titik bisa diklik untuk membuka kos itu di peta." |
-| 10 | **Katalog Data** | "Semua data ada di tabel ini dan bisa diekspor ke CSV atau GeoJSON untuk dibuka di QGIS." |
-| 11 | **Metode & Tentang** | "Sumber data, metode, dan keterbatasannya saya tulis terbuka. Bedanya dengan Mamikos: Mamikos itu tempat jual-beli kamar, sedangkan Kost For You adalah alat **analisis lokasi** sebelum memilih kos. Terima kasih." |
-
+| # | Menit | Di layar | Yang diucapkan |
+|---|---|---|---|
+| 1 | 0:20 | **Overview**, bagian atas | "Selamat siang. Saya membuat **Kost For You, Undip Edition**, WebGIS untuk membantu maba mencari kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*, padahal kampus Tembalang luas dan berbukit." |
+| 2 | 0:40 | Kartu kategori harga | "Datanya nyata: 97 kos, 66 lengkap dari Mamikos dan 31 dari direktori publik yang belum ada harganya, jadi saya beri warna abu-abu. Semuanya dibagi ke 4 kategori harga." |
+| 3 | 1:05 | **Peta**, Fakultas Kedokteran | "Misalnya saya mahasiswa FK. Area biru adalah yang bisa dicapai 5, 10, dan 15 menit jalan kaki. Bentuknya tidak bulat karena mengikuti jalan sungguhan, dihitung dengan algoritma Dijkstra." |
+| 4 | 1:30 | Filter Hemat + Menengah, ≤20′ | "Ini fitur kurasi. Saya pilih Hemat dan Menengah, maksimal 20 menit, dan peta langsung berubah. Ada juga filter rating 4,5 ke atas. Temuannya: belum ada kos murah yang 15 menit atau kurang dari FK." |
+| 5 | 1:55 | Detail kos: foto & rating | "Kalau satu kos diklik, muncul foto, *Street View* di depan kos, dan citra satelit. Di bawahnya ada rating Google Maps dan jumlah ulasannya." |
+| 6 | 2:15 | Grafik tanjakan | "Ini rutenya. Grafik ini menunjukkan naik-turunnya jalan. Kalau kursor saya gerakkan, titik merah di peta ikut bergerak." |
+| 7 | 2:35 | Buffer 400 m dari FK | "Ada juga alat analisis GIS. Buffer 400 meter dari FK menunjukkan berapa kos dan fasilitas di dalamnya." |
+| 8 | 2:50 | Heatmap | "Heatmap menunjukkan di mana kos paling padat." |
+| 9 | 3:10 | **Cerita Kos** | "Untuk orang awam ada halaman cerita atau *story map*. Halaman ini digulir bab demi bab, dan petanya ikut bergerak." |
+| 10 | 3:30 | Bab maba Kedokteran | "Contohnya bab ini: dalam 15 menit dari FK ada 13 kos, tetapi tidak ada yang berkategori murah." |
+| 11 | 3:45 | Profil kos pilihan | "Di bawahnya ada profil kos pilihan yang dipilih otomatis dari data." |
+| 12 | 4:10 | **Cari Kos Ideal** | "Ini sistem pendukung keputusan metode **SAW**. Pengguna mengatur bobot 6 kriteria, termasuk rating. Hasilnya skor 0 sampai 100 dan 5 kos terbaik beserta rutenya." |
+| 13 | 4:25 | **Statistik** | "Grafik ini menunjukkan kos yang dekat tidak selalu mahal." |
+| 14 | 4:40 | **Katalog Data** | "Semua data bisa diekspor ke CSV atau GeoJSON untuk QGIS, lengkap dengan sumber dan tanggalnya." |
+| 15 | 5:00 | **Metode & Tentang** | "Metode dan keterbatasannya ditulis terbuka. Web ini sudah online di **sirlubis.github.io/kost-for-you-undip** dengan HTTPS. Terima kasih." |
 **Tips:** bicara pelan, beri jeda 2 detik setelah peta berubah supaya penonton sempat melihat, dan tunjuk
 layar dengan kursor saat menyebut sesuatu.
 
