@@ -1,4 +1,4 @@
-# Panduan KosAtlas Undip: upload, presentasi, dan tanya-jawab
+# Panduan Kost For You (Undip Edition): upload, presentasi, dan tanya-jawab
 
 ## A. Upload ke GitHub (lewat browser, tanpa install apa pun)
 
@@ -9,7 +9,7 @@
 3. Di halaman repo yang masih kosong, klik tulisan **uploading an existing file**.
 4. Buka folder proyek di File Explorer. Pilih **semua isinya** (Ctrl+A), lalu seret ke halaman GitHub.
    Pastikan folder `css`, `js`, `data`, dan `scripts` ikut terunggah.
-5. Di bagian bawah, tulis pesan misalnya `Upload WebGIS KosAtlas Undip`, lalu klik **Commit changes**.
+5. Di bagian bawah, tulis pesan misalnya `Upload WebGIS Kost For You (Undip Edition)`, lalu klik **Commit changes**.
 
 ### Supaya punya link website (GitHub Pages)
 
@@ -46,7 +46,7 @@ Kolom kiri adalah yang ditampilkan di layar, kolom kanan adalah yang kamu ucapka
 
 | # | Di layar | Yang diucapkan |
 |---|---|---|
-| 1 | **Overview**, bagian atas | "Selamat siang. Saya membuat **KosAtlas Undip**, WebGIS untuk membantu maba memilih kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*. Padahal kampus Tembalang luas dan berbukit. Jarak 1 km bisa terasa berat kalau jalannya menanjak." |
+| 1 | **Overview**, bagian atas | "Selamat siang. Saya membuat **Kost For You (Undip Edition)**, WebGIS untuk membantu maba memilih kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*. Padahal kampus Tembalang luas dan berbukit. Jarak 1 km bisa terasa berat kalau jalannya menanjak." |
 | 2 | Kartu kategori harga | "Datanya nyata. Ada 97 kos: 66 lengkap dari Mamikos, dan 31 dari direktori publik Google Maps, misalnya Kost Putra Aston Duta di dekat FK. Yang 31 ini belum ada harganya, jadi saya beri warna abu-abu, tidak saya karang. Kos dikelompokkan ke 4 kategori harga: Hemat, Menengah, Nyaman, Eksklusif." |
 | 3 | **Peta**, pilih **Fakultas Kedokteran** | "Misalnya saya mahasiswa FK. Area biru ini adalah area yang bisa dicapai 5, 10, dan 15 menit jalan kaki. Bentuknya tidak bulat karena dihitung mengikuti jalan sungguhan dengan algoritma Dijkstra." |
 | 4 | Klik **Hemat** + **Menengah**, waktu **≤20′** | "Ini fitur kurasi. Saya pilih kategori Hemat dan Menengah, maksimal 20 menit. Peta dan daftarnya langsung berubah. Temuan menariknya, dalam data ini belum ada kos Hemat atau Menengah yang 15 menit atau kurang dari FK." |
@@ -56,7 +56,7 @@ Kolom kiri adalah yang ditampilkan di layar, kolom kanan adalah yang kamu ucapka
 | 8 | **Cari Kos Ideal**, preset **Paling hemat** | "Ini fitur yang tidak ada di Mamikos. Pengguna cukup mengatur apa yang penting buatnya: dekat, murah, tidak menanjak, atau fasilitas. Setiap kos diberi skor 0 sampai 100 dengan metode **SAW**, salah satu metode sistem pendukung keputusan. Lima kos terbaik langsung tampil di peta beserta rutenya." |
 | 9 | **Statistik**, grafik titik | "Di halaman statistik terlihat bahwa kos yang dekat tidak selalu mahal. Setiap titik bisa diklik untuk membuka kos itu di peta." |
 | 10 | **Katalog Data** | "Semua data ada di tabel ini dan bisa diekspor ke CSV atau GeoJSON untuk dibuka di QGIS." |
-| 11 | **Metode & Tentang** | "Sumber data, metode, dan keterbatasannya saya tulis terbuka. Bedanya dengan Mamikos: Mamikos itu tempat jual-beli kamar, sedangkan KosAtlas adalah alat **analisis lokasi** sebelum memilih kos. Terima kasih." |
+| 11 | **Metode & Tentang** | "Sumber data, metode, dan keterbatasannya saya tulis terbuka. Bedanya dengan Mamikos: Mamikos itu tempat jual-beli kamar, sedangkan Kost For You adalah alat **analisis lokasi** sebelum memilih kos. Terima kasih." |
 
 **Tips:** bicara pelan, beri jeda 2 detik setelah peta berubah supaya penonton sempat melihat, dan tunjuk
 layar dengan kursor saat menyebut sesuatu.

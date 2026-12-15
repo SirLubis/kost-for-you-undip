@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>KosAtlas Undip — Bantu Maba Cari Kos Dekat Kampus</title>
+  <title>Kost For You — Undip Edition</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -19,9 +20,9 @@
 <aside class="sidebar" id="sidebar" aria-label="Navigasi aplikasi">
   <a class="brand" href="#/">
     <span class="brand-logo" aria-hidden="true">
-      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="#2563EB"/><path d="M16 7c-4 0-7 3-7 7 0 5 7 11 7 11s7-6 7-11c0-4-3-7-7-7z" fill="#fff"/><circle cx="16" cy="14" r="2.6" fill="#2563EB"/></svg>
+      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M6.5 15.2 16 7.5l9.5 7.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.2V24a1.2 1.2 0 0 0 1.2 1.2h10.6a1.2 1.2 0 0 0 1.2-1.2v-9.8L16 9z" fill="#fff"/><rect x="13.9" y="18.2" width="4.2" height="7" rx="1" fill="#2563EB"/><circle cx="16" cy="14.6" r="1.6" fill="#FBBF24"/></svg>
     </span>
-    <span class="brand-text"><b>KosAtlas <span>Undip</span></b><small>Bantu maba cari kos dekat kampus</small></span>
+    <span class="brand-text"><b>Kost For <span>You</span></b><small class="edisi">Undip Edition</small></span>
   </a>
   <nav>
     <div class="nav-group">Workspace</div>
@@ -45,7 +46,7 @@
 <div class="main">
   <header class="topbar">
     <button type="button" class="icon-btn only-mobile" id="btnMenu" aria-label="Buka menu"><i data-ico="menu"></i></button>
-    <div class="crumb"><span class="muted">KosAtlas</span><span class="sep">›</span><b id="crumbPage">Overview</b><span class="pill" id="crumbTag">Ringkasan</span></div>
+    <div class="crumb"><span class="muted">Kost For You</span><span class="sep">›</span><b id="crumbPage">Overview</b><span class="pill" id="crumbTag">Ringkasan</span></div>
     <div class="top-right">
       <span class="pill mono hide-mobile">WGS84 · EPSG:4326</span>
       <button type="button" class="btn btn-sm hide-mobile" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><i data-ico="play"></i>Mode Presentasi</button>
@@ -88,7 +89,7 @@
         </div>
       </div>
 
-      <h2 class="sec-title">Cara KosAtlas membantu memilih kos</h2>
+      <h2 class="sec-title">Cara Kost For You membantu memilih kos</h2>
       <p class="muted sec-sub">Empat tahap yang dipakai untuk membantu maba menilai kos sebelum survei langsung.</p>
       <div class="flow">
         <a class="flow-item" href="#/peta"><span class="mono">01</span><h4>Jelajahi peta kos</h4><p>Peta titik kos per kategori harga, mode klaster, dan peta kepadatan (heatmap). Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta →</b></a>
@@ -348,7 +349,7 @@
       <div class="st-hero-isi">
         <div class="st-paper">
           <span class="tape kiri"></span><span class="tape kanan"></span>
-          <span class="eyebrow">Story Map · KosAtlas Undip</span>
+          <span class="eyebrow">Story Map · Kost For You Undip Edition</span>
           <h1>Cerita mencari kos<br>di <em>Tembalang</em></h1>
           <p class="lead">Kampus berbukit, harga beragam, dan ulasan penghuni. Gulir ke bawah, peta akan bercerita bab demi bab. Semua angka diambil langsung dari data kami.</p>
           <div class="st-meta" id="stMeta"></div>
@@ -441,7 +442,7 @@
   <section class="page" data-page="tentang">
     <div class="wrap narrow">
       <h1 class="h1">Metode &amp; tentang</h1>
-      <p class="lead">KosAtlas Undip adalah WebGIS tugas mata kuliah untuk membantu mahasiswa baru Universitas Diponegoro memilih kos di sekitar kampus Tembalang. Fokusnya bukan jual-beli kamar, tetapi <b>analisis lokasi</b> sebelum survei.</p>
+      <p class="lead">Kost For You (Undip Edition) adalah WebGIS tugas mata kuliah untuk membantu mahasiswa baru Universitas Diponegoro memilih kos di sekitar kampus Tembalang. Fokusnya bukan jual-beli kamar, tetapi <b>analisis lokasi</b> sebelum survei.</p>
       <div class="card"><h3>Metode analisis spasial</h3><div class="method" id="tgMetode"></div></div>
       <div class="card"><h3>Sumber data</h3><div class="table-wrap"><table class="tbl" id="tgSumber"></table></div></div>
       <div class="card"><h3>Keterbatasan</h3><ul class="ul" id="tgBatas"></ul></div>

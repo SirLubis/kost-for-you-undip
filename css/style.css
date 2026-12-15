@@ -1,5 +1,5 @@
 /* =========================================================
-   KosAtlas Undip — gaya tampilan
+   Kost For You (Undip Edition) — gaya tampilan
    Warna utama biru, latar putih/abu muda, nuansa "workspace GIS"
    ========================================================= */
 :root {
@@ -93,6 +93,7 @@ i[data-ico] svg { width: 100%; height: 100%; fill: none; stroke: currentColor; s
 .brand-text b { font-size: 15px; }
 .brand-text b span { color: var(--accent); }
 .brand-text small { color: var(--muted); font-size: 11px; }
+.brand-text small.edisi { align-self: flex-start; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: #B45309; background: #FEF3C7; border-radius: 999px; padding: 1px 8px; letter-spacing: .02em; }
 .sidebar nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .nav-group { font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #94A3B8; padding: 14px 10px 6px; white-space: nowrap; }
 .sidebar nav a {

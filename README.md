@@ -1,4 +1,4 @@
-# KosAtlas Undip
+# Kost For You (Undip Edition)
 
 Atlas spasial kos untuk mahasiswa baru Universitas Diponegoro (kampus Tembalang, Semarang). WebGIS ini membantu
 memilih kos berdasarkan **waktu tempuh nyata ke fakultas**, **tanjakan rute**, **kewajaran harga**, dan **fasilitas sekitar**.

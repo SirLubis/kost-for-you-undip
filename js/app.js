@@ -1,5 +1,5 @@
 /* =========================================================
-   KosAtlas Undip — logika WebGIS
+   Kost For You (Undip Edition) — logika WebGIS
    Data   : window.KOSDEKAT (dibuat oleh scripts/3_analisis_spasial.py)
    Library: Leaflet, Leaflet.markercluster, Leaflet.heat
    Struktur file ini:
@@ -131,7 +131,7 @@ function router() {
   $$('.sidebar nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === hal));
   $('crumbPage').textContent = HALAMAN[hal].judul;
   $('crumbTag').textContent = HALAMAN[hal].tag;
-  document.title = `${HALAMAN[hal].judul} — KosAtlas Undip`;
+  document.title = 'Kost For You — Undip Edition';   // judul tab selalu nama website
   document.body.classList.remove('menu-open');
   if (!$('modal').hidden) tutupModal();
   if (hal !== 'peta') document.body.classList.remove('fullmap');
@@ -160,7 +160,7 @@ function pasangKerangka() {
     setTimeout(() => window.map && map.invalidateSize(), 220);
   });
   $$('[data-foot]').forEach(f => {
-    f.innerHTML = `<span><b>KosAtlas Undip</b> — atlas spasial kos untuk maba Universitas Diponegoro Tembalang · data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
+    f.innerHTML = `<span><b>Kost For You · Undip Edition</b> — bantu maba Universitas Diponegoro Tembalang cari kos dekat kampus · data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
       <span>Sumber: Mamikos (halaman publik), direktori publik + Google Maps, © kontributor OpenStreetMap, Copernicus DEM · Peta dasar © Esri</span>`;
   });
   // angka yang ditulis di HTML selalu disamakan dengan data
@@ -1089,7 +1089,7 @@ function resetPetaTur() {
   sinkronUI(); gambarUlang();
 }
 const TUR = [
-  { hash: '#/', fokus: '.hero', judul: 'Masalahnya', teks: 'Maba sering memilih kos dari tulisan "dekat Undip". Padahal kampus Tembalang luas dan berbukit. KosAtlas menilai kos dari lokasinya: waktu jalan kaki nyata, tanjakan, harga wajar, dan fasilitas sekitar.' },
+  { hash: '#/', fokus: '.hero', judul: 'Masalahnya', teks: 'Maba sering memilih kos dari tulisan "dekat Undip". Padahal kampus Tembalang luas dan berbukit. Kost For You menilai kos dari lokasinya: waktu jalan kaki nyata, tanjakan, harga wajar, dan fasilitas sekitar.' },
   { hash: '#/', fokus: '#ovKategori', judul: 'Data nyata + kurasi harga', teks: `${KOS.length} kos: ${KOS_HARGA().length} lengkap dari Mamikos dan ${KOS.length - KOS_HARGA().length} dari direktori publik (abu-abu, harga belum ada). Dikelompokkan ke 4 kategori harga sesuai permintaan kurasi.` },
   { hash: '#/peta', fokus: '#map', judul: 'Pilih fakultas → zona jangkauan', teks: 'Contoh: mahasiswa Fakultas Kedokteran. Area biru = bisa dicapai 5/10/15 menit jalan kaki, dihitung mengikuti jalan sungguhan (algoritma Dijkstra), bukan lingkaran.',
     aksi: () => { resetPetaTur(); gantiFakultas('FK'); } },
