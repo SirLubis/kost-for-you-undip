@@ -4,7 +4,7 @@
 
 1. Login di https://github.com.
 2. Klik tombol **+** di kanan atas, lalu pilih **New repository**.
-   - Repository name: `kosatlas-undip`
+   - Repository name: `kost-for-you-undip`
    - Pilih **Public**, lalu klik **Create repository**.
 3. Di halaman repo yang masih kosong, klik tulisan **uploading an existing file**.
 4. Buka folder proyek di File Explorer. Pilih **semua isinya** (Ctrl+A), lalu seret ke halaman GitHub.
@@ -16,7 +16,7 @@
 6. Di repo, buka **Settings**, lalu **Pages** (menu kiri).
 7. Pada **Source** pilih **Deploy from a branch**. Branch: **main**, folder **/ (root)**. Klik **Save**.
 8. Tunggu 1–3 menit, lalu refresh. Link akan muncul, bentuknya:
-   `https://NAMA-AKUN-KAMU.github.io/kosatlas-undip/`
+   `https://NAMA-AKUN-KAMU.github.io/kost-for-you-undip/`
 9. Buka link itu dan pastikan petanya muncul. Link inilah yang dibuka saat presentasi.
 
 > **Cadangan:** kalau link bermasalah, klik dua kali `index.html` di laptop. Semua fitur tetap jalan,

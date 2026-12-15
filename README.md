@@ -1,6 +1,8 @@
 # Kost For You (Undip Edition)
 
-Atlas spasial kos untuk mahasiswa baru Universitas Diponegoro (kampus Tembalang, Semarang). WebGIS ini membantu
+**Buka website:** https://sirlubis.github.io/kost-for-you-undip/
+
+Website untuk membantu mahasiswa baru Universitas Diponegoro mencari kos dekat kampus (kampus Tembalang, Semarang). WebGIS ini membantu
 memilih kos berdasarkan **waktu tempuh nyata ke fakultas**, **tanjakan rute**, **kewajaran harga**, dan **fasilitas sekitar**.
 
 Data: **97 kos** (66 lengkap dari Mamikos + 31 dari direktori publik/Google Maps yang belum ada harganya) dan **13 fakultas/gedung tujuan**.
