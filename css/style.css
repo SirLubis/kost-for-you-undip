@@ -1433,3 +1433,19 @@ body.di-hero .gulir-bar { opacity: 0; }
   #stMap .st-masuk .st-titik, #stMap .st-masuk .st-zona, #stMap .st-masuk .fak-label, #stMap .st-masuk .pin-rank, .st-cap.ganti { animation: none; }
   #stMap .st-isi, #stMap .leaflet-tile-pane > .leaflet-layer { transition: none; }
 }
+
+/* =========================================================
+   TAHAP 4 — peta cerita 3D (MapLibre)
+   ========================================================= */
+#stMap.ml3d { overflow: hidden; background: #EFE9DF; }
+#stMap.ml3d .maplibregl-canvas { outline: none; }
+.ml-lbl { pointer-events: none; }
+.ml-lbl .fak-label { transform: none; display: block; animation: labelTurun .6s var(--pegas) var(--tunda, 300ms) backwards; }
+.ml-pin .pin-rank { animation: pinMasuk .65s cubic-bezier(.3, 1.45, .5, 1) var(--tunda, 600ms) backwards; }
+.ml-lbl.ml-keluar > * { opacity: 0; transform: translateY(-6px); transition: opacity .3s, transform .3s; }
+#stMap .maplibregl-ctrl-group { border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px rgba(23, 19, 15, .1), 0 8px 18px -10px rgba(0, 0, 0, .35); }
+#stMap .maplibregl-ctrl-group button { width: 34px; height: 34px; }
+#stMap .maplibregl-ctrl-group button:hover { background: #F3ECE2; }
+#stMap .maplibregl-ctrl-top-left { top: 18px; left: 8px; }
+#stMap .maplibregl-ctrl-attrib { font-size: 10.5px; }
+@media (prefers-reduced-motion: reduce) { .ml-lbl .fak-label, .ml-pin .pin-rank { animation: none; } }

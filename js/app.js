@@ -1977,6 +1977,219 @@ function kartuProfil({ p, alasan }, i) {
     </div></article>`;
 }
 
+// =========================================================
+// PETA CERITA 3D (MapLibre): kamera miring & berputar per bab, bukit timbul, menara harga,
+// zona jalan kaki bertingkat, rute yang tergambar sendiri. Teks bab tidak berubah.
+// Jika WebGL/MapLibre tidak tersedia, peta Leaflet lama tetap dipakai.
+// =========================================================
+const ML = { js: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', jsSri: 'sha256-vpYzxNhw4m+zfxz+XFp3GBZnEUAD6hYgeseFDY2ordE=',
+  css: 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css', cssSri: 'sha256-V2sIX92Uh6ZaGSFTKMHghsB85b9toJtmazgG09AI2uk=' };
+function muatMapLibre() {
+  return new Promise((ok, gagal) => {
+    if (window.maplibregl) return ok();
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = ML.css; l.integrity = ML.cssSri; l.crossOrigin = 'anonymous'; document.head.appendChild(l);
+    const s = document.createElement('script'); s.src = ML.js; s.integrity = ML.jsSri; s.crossOrigin = 'anonymous';
+    s.onload = () => window.maplibregl ? ok() : gagal(); s.onerror = gagal; document.head.appendChild(s);
+    setTimeout(() => window.maplibregl || gagal(), 15000);
+  });
+}
+function bisaWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
+
+const XY = (p) => P(p.id).geometry.coordinates;                       // [lng, lat]
+const fakXY = (kode) => FAKULTAS.find(x => x.properties.kode === kode).geometry.coordinates;
+const KAMPUS = [110.4395, -7.0525];
+
+// adegan tiap bab: peta dasar, kamera, dan isi — mengikuti isi bab Leaflet lama satu per satu
+function adeganCerita(F) {
+  const top = F.perFak.slice(0, 4), semua = KOSP(), semuaFak = FAKULTAS.map(f => f.properties.kode);
+  const legKat = KAT_SEMUA.map(k => `<span class="dot" style="background:${k.warna}"></span>${k.nama}`).join(' &nbsp; ');
+  return [
+    { base: 'jalan', kamera: { batas: semua.map(XY), pitch: 42, bearing: -14, mundur: -.4 },
+      titik: semua.map(p => ({ p, c: '#64748B', r: 4.5, o: .75 })), label: semuaFak.map(k => ({ k, kuat: true })),
+      legenda: '<span class="dot" style="background:#64748B"></span>Kos &nbsp; <span class="fak-label mini">FT</span> Fakultas' },
+    { base: 'topo', medan: 2.4, kamera: { batas: [XY(F.datar.p), XY(F.tanjak.p), fakXY('FT')], pitch: 62, bearing: 38, mundur: -.35, turun: 1 },
+      rute: [{ p: F.datar.p, fak: 'FT', c: '#16A34A' }, { p: F.tanjak.p, fak: 'FT', c: '#DC2626' }],
+      titik: [{ p: F.datar.p, c: '#16A34A', r: 8, o: .95 }, { p: F.tanjak.p, c: '#DC2626', r: 8, o: .95 }], label: [{ k: 'FT', kuat: true }],
+      legenda: '<span class="sw" style="background:#16A34A"></span>Rute lebih datar &nbsp; <span class="sw" style="background:#DC2626"></span>Rute lebih menanjak' },
+    { base: 'abu', panas: true, kamera: { pusat: [110.4395, -7.0535], zoom: 14.7, pitch: 52, bearing: -24 },
+      label: top.map(t => ({ k: t.kode, kuat: true })), legenda: '<span class="grad"></span> jarang → rapat' },
+    { base: 'abu', menara: true, kamera: { pusat: [110.4392, -7.0538], zoom: 14.75, pitch: 60, bearing: 28 },
+      titik: semua.map(p => ({ p, c: kat(p.harga_bulan).warna, r: 5.5, o: .95 })), label: semuaFak.map(k => ({ k })), legenda: legKat },
+    { base: 'jalan', zona: 'FK', kamera: { pusat: fakXY('FK'), zoom: 15.2, pitch: 56, bearing: -32 },
+      titik: semua.map(p => { const murah = adaHarga(p) && ['hemat', 'menengah'].includes(kat(p.harga_bulan).id); return murah ? { p, c: kat(p.harga_bulan).warna, r: 6.5, o: .95 } : { p, c: '#94A3B8', r: 4, o: .55 }; }),
+      rute: F.murahFK ? [{ p: F.murahFK, fak: 'FK', c: '#0F172A' }] : [], label: [{ k: 'FK', kuat: true }],
+      legenda: '<span class="sw" style="background:#2563EB;opacity:.5"></span>5/10/15 menit &nbsp; <span class="dot" style="background:#0E9F6E"></span>Hemat/Menengah &nbsp; <span class="dot" style="background:#94A3B8"></span>Lainnya' },
+    { base: 'abu', kamera: { batas: F.topRating.map(XY), pitch: 50, bearing: 18, mundur: .6 },
+      titik: semua.map(p => ({ p, c: warnaRating(p), r: ratingG(p) ? 6 : 4, o: .95 })), pin: F.topRating,
+      legenda: '<span class="dot" style="background:#F59E0B"></span>★4,5+ &nbsp; <span class="dot" style="background:#FCD34D"></span>★4–4,4 &nbsp; <span class="dot" style="background:#DC2626"></span>&lt;★4 &nbsp; <span class="dot" style="background:#CBD5E1"></span>belum ada' },
+    { base: 'satelit', putar: true, kamera: { pusat: KAMPUS, zoom: 14.9, pitch: 60, bearing: -20 },
+      titik: semua.map(p => ({ p, c: kat(p.harga_bulan).warna, r: 4.5, o: .95 })), label: semuaFak.map(k => ({ k })), legenda: '' },
+  ];
+}
+
+function buatPeta3D(ADEGAN, onGagal) {
+  const gl = maplibregl, KOSONG = { type: 'FeatureCollection', features: [] };
+  const ras = (url, maks) => ({ type: 'raster', tiles: [ESRI + url + '/MapServer/tile/{z}/{y}/{x}'], tileSize: 256, maxzoom: maks });
+  const BASE = { jalan: ras('World_Street_Map', 18), abu: ras('Canvas/World_Light_Gray_Base', 16), topo: ras('World_Topo_Map', 18), satelit: ras('World_Imagery', 19) };
+  const map = new gl.Map({
+    container: 'stMap', center: KAMPUS, zoom: 14.2, pitch: 40, bearing: -14, maxPitch: 75, scrollZoom: false, attributionControl: false, trackResize: false,
+    style: { version: 8, sources: { ...BASE,
+      dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
+      omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+      titik: { type: 'geojson', data: KOSONG }, panas: { type: 'geojson', data: KOSONG }, menara: { type: 'geojson', data: KOSONG }, zona: { type: 'geojson', data: KOSONG },
+      rute0: { type: 'geojson', data: KOSONG, lineMetrics: true }, rute1: { type: 'geojson', data: KOSONG, lineMetrics: true } },
+      layers: [
+        { id: 'latar', type: 'background', paint: { 'background-color': '#EFE9DF' } },
+        ...Object.keys(BASE).map(k => ({ id: 'b-' + k, type: 'raster', source: k, layout: { visibility: 'none' }, paint: { 'raster-opacity': 0, 'raster-opacity-transition': { duration: 900 }, 'raster-fade-duration': 250 } })),
+        { id: 'bayang-bukit', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': .55, 'hillshade-shadow-color': '#3b2a1a', 'hillshade-highlight-color': '#fff8ea' } },
+        { id: 'panas', type: 'heatmap', source: 'panas', paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 13, 18, 16, 46], 'heatmap-intensity': 1.1, 'heatmap-opacity': 0,
+          'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(147,197,253,0)', .2, '#93C5FD', .45, '#2563EB', .7, '#D97706', 1, '#DC2626'] } },
+        { id: 'zona-3d', type: 'fill-extrusion', source: 'zona', paint: { 'fill-extrusion-color': ['get', 'warna'], 'fill-extrusion-height': 0, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': .62 } },
+        { id: 'bangunan', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5,
+          paint: { 'fill-extrusion-color': '#E7DCCB', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 7], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 900 } } },
+        ...[0, 1].flatMap(n => [
+          { id: `rute${n}-alas`, type: 'line', source: `rute${n}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 9, 'line-gradient': 'rgba(255,255,255,0)' } },
+          { id: `rute${n}`, type: 'line', source: `rute${n}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 5, 'line-gradient': 'rgba(0,0,0,0)' } }]),
+        { id: 'titik', type: 'circle', source: 'titik', paint: { 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-radius': 0, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0 } },
+        { id: 'menara', type: 'fill-extrusion', source: 'menara', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': .9 } },
+      ] },
+  });
+  map.addControl(new gl.NavigationControl({ visualizePitch: true }), 'top-left');
+  map.addControl(new gl.AttributionControl({ compact: true, customAttribution: 'Peta dasar © Esri · Ketinggian: AWS Terrain Tiles · Bangunan © OpenStreetMap, OpenFreeMap' }), 'bottom-right');
+  let gagal = false;
+  map.on('error', (e) => { console.warn('peta 3D:', e.error && e.error.message); if (!map.loaded() && !gagal && /webgl|context/i.test(String(e.error && e.error.message))) { gagal = true; onGagal && onGagal(); } });
+
+  let siap = false, mau = -1, aktif = -1, token = 0, baseAktif = null, penanda = [], putarJalan = false;
+  map.on('load', () => { siap = true; if (innerWidth < 900) map.getContainer().querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show'); setTimeout(() => { if (mau >= 0) { const i = mau; mau = -1; ke(i); } }, 0); });
+  // ukuran peta diatur sendiri, hanya saat halaman Cerita tampil (mencegah gambar ulang saat halaman tersembunyi)
+  const ukur = () => { const c = map.getContainer(), k = map.getCanvas(); if (c.clientWidth && c.clientHeight && (c.clientWidth !== k.clientWidth || c.clientHeight !== k.clientHeight)) map.resize(); };
+  let ukurT = 0; addEventListener('resize', () => { clearTimeout(ukurT); ukurT = setTimeout(ukur, 150); });
+
+  // animasi satu angka 0→1, berhenti sendiri jika bab berganti
+  const tween = (ms, tiap, tok, akhir) => {
+    const t0 = performance.now();
+    const f = (now) => { if (tok !== token) return; const x = Math.min(1, (now - t0) / ms); tiap(x); if (x < 1) requestAnimationFrame(f); else akhir && akhir(); };
+    requestAnimationFrame(f);
+  };
+  const halusIO = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+  // ---- isi yang tumbuh: semua bergantung pada satu nilai t (0 → 1,6) ----
+  const tumbuh = (t) => {
+    const k = ['interpolate', ['linear'], ['/', ['-', t, ['*', ['get', 'd'], .6]], .4], 0, 0, .6, 1.25, 1, 1];   // sedikit memantul
+    map.setPaintProperty('titik', 'circle-radius', ['*', ['get', 'r'], k]);
+    map.setPaintProperty('titik', 'circle-stroke-opacity', Math.max(0, Math.min(1, t * 2)));
+    map.setPaintProperty('menara', 'fill-extrusion-height', ['*', ['get', 'h'], ['interpolate', ['linear'], ['/', ['-', t, ['*', ['get', 'd'], .5]], .9], 0, 0, 1, 1]]);
+    map.setPaintProperty('zona-3d', 'fill-extrusion-height', ['*', ['get', 'h'], ['interpolate', ['linear'], ['-', t, ['get', 'tunda']], 0, 0, .8, 1]]);
+    map.setPaintProperty('zona-3d', 'fill-extrusion-base', ['*', ['get', 'dasar'], ['interpolate', ['linear'], ['-', t, ['get', 'tunda']], 0, 0, .8, 1]]);
+    map.setPaintProperty('panas', 'heatmap-opacity', Math.max(0, Math.min(.85, t * .7)));
+  };
+  const gambarRute = (n, warna, x) => {
+    const g = (c) => x <= 0 ? 'rgba(0,0,0,0)' : x >= 1 ? c : ['step', ['line-progress'], c, x, 'rgba(0,0,0,0)'];
+    map.setPaintProperty(`rute${n}`, 'line-gradient', g(warna));
+    map.setPaintProperty(`rute${n}-alas`, 'line-gradient', g('rgba(255,255,255,.95)'));
+  };
+
+  function petaDasar(nama, medan) {
+    if (baseAktif !== nama) {
+      const lama = baseAktif; baseAktif = nama;
+      map.setLayoutProperty('b-' + nama, 'visibility', 'visible'); map.setPaintProperty('b-' + nama, 'raster-opacity', 1);
+      if (lama) { map.setPaintProperty('b-' + lama, 'raster-opacity', 0); setTimeout(() => { if (baseAktif !== lama) map.setLayoutProperty('b-' + lama, 'visibility', 'none'); }, 1000); }
+    }
+    map.setPaintProperty('bangunan', 'fill-extrusion-opacity', nama === 'satelit' ? .55 : nama === 'topo' ? .5 : .85);
+    map.setLayoutProperty('bayang-bukit', 'visibility', medan ? 'visible' : 'none');
+  }
+  // bukit timbul pelan-pelan (dan rata kembali saat bab lain)
+  let medanNow = 0;
+  function aturMedan(target, tok) {
+    const awal = medanNow; if (awal === target) return;
+    // diatur sekali sebelum kamera meluncur (mengubahnya tiap bingkai menghentikan luncuran kamera)
+    medanNow = target; map.setTerrain(target ? { source: 'dem', exaggeration: target } : null);
+  }
+
+  function kamera(a) {
+    const c = a.kamera; let pusat, zoom;
+    if (c.batas) {
+      const b = c.batas.reduce((bb, xy) => bb.extend(xy), new gl.LngLatBounds(c.batas[0], c.batas[0]));
+      const cam = map.cameraForBounds(b, { padding: { top: 70, bottom: 80, left: 50, right: 50 }, bearing: c.bearing, maxZoom: 16.5 });
+      pusat = cam.center; zoom = cam.zoom - (c.mundur || 0);
+    } else { pusat = c.pusat; zoom = c.zoom; }
+    const opsi = { center: pusat, zoom, pitch: c.pitch, bearing: c.bearing, offset: [0, c.turun ? Math.round(map.getCanvas().clientHeight * .12) : 0] };
+    if (DIAM()) map.jumpTo(opsi); else map.flyTo({ ...opsi, duration: 2600, curve: 1.5, essential: true, easing: halusIO });
+  }
+
+  function bersihkan(tok) {
+    penanda.forEach(m => { m.getElement().classList.add('ml-keluar'); setTimeout(() => m.remove(), 350); }); penanda = [];
+    const awal = 1;
+    if (DIAM()) return tumbuh(0);
+    tween(320, (x) => tumbuh(Math.max(0, 1.6 * (awal - x))), tok);
+    [0, 1].forEach(n => gambarRute(n, '#000', 0));
+  }
+
+  function isi(a, tok) {
+    // jarak ke tengah layar (0..1) menentukan urutan tumbuh: dari tengah ke tepi
+    const tengah = map.project(map.getCenter()), maks = Math.hypot(map.getCanvas().clientWidth, map.getCanvas().clientHeight) / 2 || 1;
+    const dist = (xy) => Math.min(1, map.project(xy).dist(tengah) / maks);
+    map.getSource('titik').setData({ type: 'FeatureCollection', features: (a.titik || []).map(o => ({ type: 'Feature', geometry: { type: 'Point', coordinates: XY(o.p) }, properties: { c: o.c, r: o.r, o: o.o, d: dist(XY(o.p)) } })) });
+    map.getSource('panas').setData(a.panas ? { type: 'FeatureCollection', features: KOSP().map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: XY(p) }, properties: {} })) } : KOSONG);
+    // menara harga: kotak ±11 m, tinggi 100 m per Rp1 juta
+    const kotak = ([x, y], s) => { const dx = s / (111320 * Math.cos(y * Math.PI / 180)), dy = s / 110540; return [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]]; };
+    map.getSource('menara').setData(a.menara ? { type: 'FeatureCollection', features: KOSP().filter(adaHarga).map(p => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: kotak(XY(p), 11) }, properties: { c: kat(p.harga_bulan).warna, h: p.harga_bulan / 10000, d: dist(XY(p)) } })) } : KOSONG);
+    // zona jalan kaki: 15 menit paling bawah & lebar, 5 menit paling tinggi — seperti kue bertingkat
+    const lapis = { 15: { h: 14, warna: '#93B4F5', tunda: 0 }, 10: { h: 30, warna: '#5B8DEF', tunda: .25 }, 5: { h: 48, warna: '#2563EB', tunda: .5 } };
+    map.getSource('zona').setData(a.zona ? { type: 'FeatureCollection', features: ZONA.filter(z => z.properties.fakultas === a.zona).map(z => ({ ...z, properties: { ...z.properties, h: lapis[z.properties.menit].h, dasar: 0, warna: lapis[z.properties.menit].warna, tunda: lapis[z.properties.menit].tunda } })) } : KOSONG);
+    const rute = a.rute || [];
+    [0, 1].forEach(n => {
+      const r = rute[n], pts = r && (RUTE[r.p.id] || {})[r.fak];
+      map.getSource(`rute${n}`).setData(pts ? { type: 'Feature', geometry: { type: 'LineString', coordinates: pts.map(t => [t[0], t[1]]) }, properties: {} } : KOSONG);
+      gambarRute(n, r ? r.c : '#000', 0);
+    });
+    // label fakultas & pin peringkat (penanda HTML)
+    (a.label || []).forEach((l, j) => {
+      const el = document.createElement('div'); el.className = 'ml-lbl'; el.style.setProperty('--tunda', (300 + j * 40) + 'ms');
+      el.innerHTML = `<span class="fak-label ${l.kuat ? 'aktif' : ''}">${esc(l.k)}</span>`;
+      penanda.push(new gl.Marker({ element: el }).setLngLat(fakXY(l.k)).addTo(map));
+    });
+    (a.pin || []).forEach((p, j) => {
+      const el = document.createElement('div'); el.className = 'ml-lbl ml-pin'; el.style.setProperty('--tunda', (700 + j * 160) + 'ms');
+      el.innerHTML = `<span class="pin-rank ${j ? '' : 'satu'}">${j + 1}</span>`;
+      penanda.push(new gl.Marker({ element: el }).setLngLat(XY(p)).addTo(map));
+    });
+    if (DIAM()) { tumbuh(1.6); rute.forEach((r, n) => gambarRute(n, r.c, 1)); return; }
+    tween(1700, (x) => tumbuh(x * 1.6), tok);
+    rute.forEach((r, n) => setTimeout(() => tok === token && tween(1700, (x) => gambarRute(n, r.c, halusIO(x)), tok), 350 + n * 450));
+    if (a.putar) mulaiPutar(tok);
+  }
+
+  // penutup: kamera mengitari kampus pelan sampai pengguna menyentuh peta
+  function mulaiPutar(tok) {
+    if (DIAM()) return; putarJalan = true;
+    const langkah = () => { if (!putarJalan || tok !== token) return; map.easeTo({ bearing: map.getBearing() + 40, duration: 12000, easing: (x) => x, essential: true }); map.once('moveend', () => putarJalan && tok === token && langkah()); };
+    langkah();
+  }
+  ['mousedown', 'touchstart', 'wheel'].forEach(ev => map.getCanvasContainer().addEventListener(ev, () => { putarJalan = false; }, { passive: true }));
+
+  function ke(i) {
+    if (!siap) { mau = i; return; }
+    ukur();
+    const a = ADEGAN[i]; if (!a) return;
+    aktif = i; const tok = ++token; putarJalan = false;
+    stLegenda(a.legenda);
+    bersihkan(tok);
+    petaDasar(a.base, a.medan);
+    aturMedan(a.medan || 0, tok);
+    setTimeout(() => {
+      if (tok !== token) return;
+      let sudah = false;
+      const masuk = () => { if (sudah || tok !== token) return; sudah = true; isi(a, tok); };
+      map.once('moveend', () => setTimeout(masuk, 80));
+      kamera(a);
+      setTimeout(masuk, DIAM() ? 0 : 3200);
+    }, DIAM() ? 0 : 330);
+  }
+  return { ke, map };
+}
+
+let st3D = null;
 function buatCerita() {
   const F = faktaCerita(), BAB = babCerita(F);
   $('stMeta').innerHTML = [[F.nKos, 'kos dipetakan'], [F.nFak, 'tujuan kuliah'], [F.nRating, 'kos ber-rating'], [F.nFoto, 'kos berfoto']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
@@ -1989,6 +2202,9 @@ function buatCerita() {
   const hero = L.map('stHeroMap', { zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).setView([-7.0515, 110.4395], 16);
   L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(hero);
 
+  const leafletCerita = () => {
+  if (stMap) return;
+  st3D = null; $('stMap').innerHTML = ''; $('stMap').classList.remove('ml3d');
   stMap = L.map('stMap', { zoomControl: true, scrollWheelZoom: false, attributionControl: true }).setView([-7.0525, 110.4395], 15);
   stMap.attributionControl.setPrefix(false);
   stBase = {
@@ -1999,6 +2215,7 @@ function buatCerita() {
   };
   Object.values(stBase).forEach(l => L.setOptions(l, { updateWhenZooming: false, keepBuffer: 4 }));
   stLyr = null;
+  };
   const aktifkan = (i) => {
     if (i === stBab) return; stBab = i;
     $$('#stBab .bab').forEach(b => b.classList.toggle('aktif', +b.dataset.i === i));
@@ -2006,7 +2223,7 @@ function buatCerita() {
     cap.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> ${esc(BAB[i].judul)}`;
     cap.classList.remove('ganti'); void cap.offsetWidth; cap.classList.add('ganti');
     $('stProg').style.width = ((i + 1) / BAB.length * 100) + '%';
-    stGanti(BAB[i].peta);
+    if (st3D) st3D.ke(i); else if (stMap) stGanti(BAB[i].peta);
   };
   stUlang = () => { const i = Math.max(stBab, 0); stBab = -1; aktifkan(i); };
   stKeBab = (i) => { stBab = -1; aktifkan(i); };
@@ -2020,6 +2237,15 @@ function buatCerita() {
   };
   let jadwal = 0;
   addEventListener('scroll', () => { if (!jadwal) jadwal = requestAnimationFrame(() => { jadwal = 0; cekBab(); }); }, { passive: true });
+  // peta 3D bila browser mendukung WebGL; jika gagal dimuat, kembali ke peta Leaflet
+  const pakaiLeaflet = () => { leafletCerita(); stUlang(); };
+  if (bisaWebGL()) {
+    $('stMap').classList.add('ml3d');
+    muatMapLibre().then(() => {
+      try { st3D = buatPeta3D(adeganCerita(F), pakaiLeaflet); st3D.ke(Math.max(stBab, 0)); }
+      catch (e) { console.warn('Peta 3D tidak bisa dibuat, memakai peta 2D.', e); pakaiLeaflet(); }
+    }).catch(pakaiLeaflet);
+  } else leafletCerita();
   aktifkan(0);
 }
 
