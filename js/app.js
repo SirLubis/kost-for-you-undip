@@ -136,8 +136,10 @@ function router() {
   if (hal !== 'peta') document.body.classList.remove('fullmap');
   window.scrollTo(0, 0);
   animasiMasuk(hal);
+  if (hal !== 'overview') document.body.classList.remove('di-hero');
 
   if (!sudahDibuat[hal]) { sudahDibuat[hal] = true; ({ overview: buatOverview, peta: buatPeta, ideal: buatIdeal, cerita: buatCerita, statistik: buatStatistik, katalog: buatKatalog, panduan: buatPanduan, tentang: buatTentang })[hal](); }
+  if (hal === 'overview') { heroTerakhir = -1; tbAktif = -2; $$('.page-home [data-ungkap]').forEach(el => el.classList.remove('tampak')); requestAnimationFrame(() => { tbPeta && tbPeta.invalidateSize(); gulirBeranda(); }); }
   if (hal === 'ideal') setTimeout(() => rkMap && rkMap.invalidateSize(), 60);
   if (hal === 'cerita') setTimeout(() => stUlang && stUlang(), 80);
   if (hal === 'peta') {
@@ -163,7 +165,7 @@ function geserGlider(instan) {
   if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: instan ? 'auto' : 'smooth' });
   if (instan) requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove('instan')));
 }
-const SUSUN = '.hero > div:not(.aurora), .hero-kpi .kpi, .wrap > .card, .wrap > .grid-2 > .card, .wrap > .grid-3 > *, .kat-grid > *, .flow > *, .sec-title, .sec-sub, .st-paper, .st-card, .kpi-row > .kpi';
+const SUSUN = '.page-head, .wrap > .card, .wrap > .grid-2 > .card, .wrap > .grid-3 > *, .sec-title, .sec-sub, .st-paper, .st-card, .kpi-row > .kpi';
 function animasiMasuk(hal) {
   const page = document.querySelector(`.page[data-page="${hal}"]`);
   if (!page || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -175,7 +177,6 @@ function animasiMasuk(hal) {
       el.style.setProperty('--tunda', Math.min(n++, 12) * 55 + 'ms');
       el.classList.add('muncul');
     });
-    if (hal === 'overview') hitungNaik(page);
   });
 }
 // angka KPI "menghitung naik" dari 0 (hanya untuk angka bulat biasa)
@@ -206,8 +207,19 @@ function pasangKerangka() {
   addEventListener('resize', () => geserGlider(true));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => geserGlider(true));
   $$('[data-foot]').forEach(f => {
-    f.innerHTML = `<span><b>Kost For You · Undip Edition</b> — bantu maba Universitas Diponegoro Tembalang cari kos dekat kampus · data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
-      <span>Sumber: Mamikos (halaman publik), direktori publik + Google Maps, © kontributor OpenStreetMap, Copernicus DEM · Peta dasar © Esri</span>`;
+    f.innerHTML = `<div class="kaki-atas">
+        <a class="kaki-merek" href="#/" aria-label="Kost For You, ke beranda"><svg class="kaki-tanda" viewBox="0 0 32 32" aria-hidden="true"><path pathLength="1" d="M4.5 15.5 16 6l11.5 9.5"/><path pathLength="1" d="M8.5 13.6V25.5h15V13.6"/><path pathLength="1" d="M13.6 25.5v-6.2h4.8v6.2"/></svg>
+          <span><b>Kost For You</b><small>Undip Edition</small></span></a>
+        <p class="kaki-moto">Membantu mahasiswa baru Universitas Diponegoro Tembalang memilih kos dari waktu jalan kaki nyata ke fakultas.</p>
+        <nav class="kaki-kolom" aria-label="Tautan kaki halaman">
+          <div><b>Jelajah</b><a href="#/peta">Peta kos</a><a href="#/ideal">Kos Ideal</a><a href="#/cerita">Cerita Kos</a></div>
+          <div><b>Data</b><a href="#/statistik">Statistik</a><a href="#/katalog">Katalog data</a><a href="#/tentang">Metode</a></div>
+          <div><b>Bantuan</b><a href="#/panduan">Panduan maba</a><a href="https://github.com/SirLubis/kost-for-you-undip" target="_blank" rel="noopener">Kode sumber ↗</a></div>
+        </nav></div>
+      <p class="kaki-besar" aria-hidden="true">KOST FOR YOU</p>
+      <div class="kaki-bawah"><span>Data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
+        <span>Sumber: Mamikos (halaman publik), direktori publik + Google Maps, © kontributor OpenStreetMap, Copernicus DEM · Peta dasar © Esri</span></div>`;
+    f.setAttribute('data-ungkap', '');
   });
   // angka yang ditulis di HTML selalu disamakan dengan data
   const nAngka = { kos: KOS.length, fak: FAKULTAS.length, harga: KOS_HARGA().length };
@@ -240,46 +252,196 @@ function buatOverview() {
   const harga = KOS_HARGA().map(p => p.harga_bulan);
   const a24 = KOS.filter(f => f.properties.akses_24_jam).length;
   const dekat = KOS.filter(f => Object.values(f.properties.ke_fakultas).some(v => v.jalan_menit <= 10)).length;
-  $('ovKpi').innerHTML = `
-    <div class="kpi"><span>Kos terpetakan</span><b>${KOS.length}</b><small>${harga.length} lengkap + ${KOS.length - harga.length} cek harga</small></div>
-    <div class="kpi"><span>Fakultas tujuan</span><b>${FAKULTAS.length}</b><small>titik gedung dari OSM</small></div>
-    <div class="kpi"><span>Median harga</span><b>${rpPendek(median(harga))}</b><small>${rpPendek(Math.min(...harga))} – ${rpPendek(Math.max(...harga))} / bulan</small></div>
-    <div class="kpi"><span>Akses 24 jam</span><b>${a24}</b><small>kos tanpa jam malam (tercantum)</small></div>
-    <div class="kpi"><span>≤ 10 menit jalan</span><b>${dekat}</b><small>ke minimal satu fakultas</small></div>
-    <div class="kpi"><span>Fasilitas OSM</span><b>${FASILITAS.length}</b><small>makan, laundry, ATM, halte, dll.</small></div>`;
+  $('ovKpi').innerHTML = [
+    ['Kos terpetakan', KOS.length, `${harga.length} lengkap + ${KOS.length - harga.length} cek harga`],
+    ['Fakultas tujuan', FAKULTAS.length, 'titik gedung dari OSM'],
+    ['Median harga', rpPendek(median(harga)), `${rpPendek(Math.min(...harga))} – ${rpPendek(Math.max(...harga))} / bulan`],
+    ['Akses 24 jam', a24, 'tanpa jam malam (tercantum)'],
+    ['≤ 10 menit jalan', dekat, 'ke minimal satu fakultas'],
+    ['Fasilitas sekitar', FASILITAS.length, 'makan, laundry, ATM, halte'],
+  ].map(([l, v, k]) => `<div class="kpi"><span>${l}</span><b>${v}</b><small>${k}</small></div>`).join('');
 
-  const maks = Math.max(...KAT_SEMUA.map(k => KOS.filter(f => kat(f.properties.harga_bulan).id === k.id).length));
-  $('ovKategori').innerHTML = KAT_SEMUA.map(k => {
+  // kelas harga: kartu berwarna yang sedikit miring mengikuti kursor
+  $('ovKategori').innerHTML = KAT_SEMUA.map((k, i) => {
     const isi = KOS.filter(f => kat(f.properties.harga_bulan).id === k.id).map(f => f.properties);
-    return `<button type="button" class="kat-card" style="color:${k.warna}" data-kat="${k.id}">
-      <b>${k.nama}</b><small>${k.ket}</small>
-      <span class="big">${isi.length} <small style="display:inline;font-size:12px;font-weight:600">kos</small></span>
-      <small>${k.id === 'cek' ? 'titik dari direktori publik' : 'median ' + rpPendek(median(isi.map(p => p.harga_bulan)))}</small>
-      <div class="kat-bar"><span style="width:${isi.length / maks * 100}%"></span></div></button>`;
+    return `<button type="button" class="kat-card pola-${i}" style="--w:${k.warna}" data-kat="${k.id}" data-ungkap>
+      <span class="kc-label">${k.ket}</span>
+      <span class="kc-nama">${k.nama}</span>
+      <span class="kc-angka">${isi.length}<small>kos</small></span>
+      <span class="kc-ket">${k.id === 'cek' ? 'titik dari direktori publik' : 'median ' + rpPendek(median(isi.map(p => p.harga_bulan)))}</span>
+      <span class="kc-buka">Buka di peta →</span></button>`;
   }).join('');
-  $$('#ovKategori .kat-card').forEach(b => b.addEventListener('click', () => {
-    state.kategori = new Set([b.dataset.kat]); perluSinkronUI = true; location.hash = '#/peta';
-  }));
+  $$('#ovKategori .kat-card').forEach(b => {
+    b.addEventListener('click', () => { state.kategori = new Set([b.dataset.kat]); perluSinkronUI = true; location.hash = '#/peta'; });
+    b.addEventListener('pointermove', (e) => {
+      const r = b.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      b.style.setProperty('--rx', (-y * 10).toFixed(2) + 'deg'); b.style.setProperty('--ry', (x * 12).toFixed(2) + 'deg');
+    });
+    b.addEventListener('pointerleave', () => { b.style.removeProperty('--rx'); b.style.removeProperty('--ry'); });
+  });
 
-  const perFak = FAKULTAS.map(f => {
-    const kode = f.properties.kode;
-    const dekatList = KOS.map(k => k.properties).filter(p => p.ke_fakultas[kode].jalan_menit <= 15);
-    const termurah = dekatList.filter(adaHarga).sort((a, b) => a.harga_bulan - b.harga_bulan)[0];
-    return { kode, nama: f.properties.nama, n: dekatList.length, termurah };
-  }).sort((a, b) => b.n - a.n);
-  const nMax = Math.max(...perFak.map(x => x.n)) || 1;
-  $('ovFakultas').innerHTML = perFak.slice(0, 7).map((x, i) => `
-    <div class="rank-row"><span class="clickable" data-fak="${x.kode}"><span class="mono muted">${i + 1}.</span> ${esc(x.nama)}</span><span class="num"><b>${x.n}</b> kos</span>
-    <div class="bar"><span style="width:${x.n / nMax * 100}%"></span></div></div>`).join('');
-  $('ovMurah').innerHTML = perFak.filter(x => x.termurah).sort((a, b) => a.termurah.harga_bulan - b.termurah.harga_bulan).slice(0, 7).map(x => `
-    <div class="rank-row"><span class="clickable" data-kos="${x.termurah.id}"><b>${esc(x.kode)}</b> · ${esc(x.termurah.nama)}</span>
-    <span class="num">${rpPendek(x.termurah.harga_bulan)} · ${angka(x.termurah.ke_fakultas[x.kode].jalan_menit)}′</span></div>`).join('');
-  $$('#ovFakultas [data-fak]').forEach(el => el.addEventListener('click', () => { state.fakultas = el.dataset.fak; state.waktuMaks = 15; perluSinkronUI = true; location.hash = '#/peta'; }));
-  $$('#ovMurah [data-kos]').forEach(el => el.addEventListener('click', () => {
-    const fk = perFak.find(x => x.termurah?.id === el.dataset.kos); if (fk) { state.fakultas = fk.kode; perluSinkronUI = true; }
-    bukaDiPeta(el.dataset.kos);
-  }));
   $('ovDataset').innerHTML = tabelDataset();
+  buatHeroBeranda();
+  buatTerbang();
+  buatStrip();
+  addEventListener('scroll', jadwalBeranda, { passive: true });
+  addEventListener('resize', jadwalBeranda);
+}
+
+/* ---------- beranda: animasi yang mengikuti gulir layar ---------- */
+const DIAM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const batas = (x) => Math.min(1, Math.max(0, x));
+const halus = (x) => x * x * (3 - 2 * x);                       // kurva masuk-keluar yang lembut
+// 0 saat bagian atas section menyentuh atas layar, 1 saat bagian bawahnya menyentuh bawah layar
+function kemajuan(el) { const r = el.getBoundingClientRect(); return batas(-r.top / Math.max(1, r.height - innerHeight)); }
+let jadwalB = 0;
+function jadwalBeranda() { if (!jadwalB) jadwalB = requestAnimationFrame(() => { jadwalB = 0; gulirBeranda(); }); }
+function gulirBeranda() {
+  const aktif = document.querySelector('.page[data-page="overview"].active');
+  document.body.classList.toggle('di-hero', !!aktif && scrollY < $('ovHero').offsetHeight - innerHeight * .9);
+  if (!aktif) return;
+  heroGulir(DIAM() ? 1 : kemajuan($('ovHero')));
+  terbangGulir();
+  stripGulir();
+  ungkap(aktif);
+}
+// elemen bertanda data-ungkap muncul saat masuk layar
+function ungkap(root) {
+  root.querySelectorAll('[data-ungkap]:not(.tampak)').forEach(el => {
+    if (el.getBoundingClientRect().top < innerHeight * .88) {
+      el.classList.add('tampak');
+      if (el.id === 'ovAngka') hitungNaik(el);
+    }
+  });
+}
+
+// 1. pembuka: citra satelit, lingkaran radius yang mengecil dari 8 km ke 1 km
+let heroPeta, heroLingkar, heroPusat, heroJarak = [];
+function pecahHuruf(el) {
+  let i = 0;
+  el.innerHTML = [...el.textContent].map(c => c === ' ' ? ' ' : `<span class="huruf" style="--i:${i++}" aria-hidden="true">${esc(c)}</span>`).join('');
+}
+function buatHeroBeranda() {
+  let n = 0;
+  $$('#ovHero [data-pecah]').forEach(el => { pecahHuruf(el); el.querySelectorAll('.huruf').forEach(h => h.style.setProperty('--i', n++)); });
+  const ks = FAKULTAS.map(f => f.geometry.coordinates);
+  heroPusat = L.latLng(ks.reduce((a, c) => a + c[1], 0) / ks.length, ks.reduce((a, c) => a + c[0], 0) / ks.length);
+  heroPeta = L.map('heroPeta', { zoomSnap: 0, zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, fadeAnimation: false, zoomAnimation: false, inertia: false }).setView(heroPusat, 12);
+  L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(heroPeta);
+  heroLingkar = L.circle(heroPusat, { radius: 8000, color: '#fff', weight: 1.6, dashArray: '7 7', fillColor: '#fff', fillOpacity: .05, interactive: false }).addTo(heroPeta);
+  KOS.forEach(f => {
+    const ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
+    heroJarak.push(heroPusat.distanceTo(ll));
+    L.circleMarker(ll, { radius: 3.2, weight: 1.2, color: '#fff', fillColor: '#E8452A', fillOpacity: 1, interactive: false }).addTo(heroPeta);
+  });
+  FAKULTAS.forEach(f => L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { radius: 4.5, weight: 2, color: '#111', fillColor: '#FFD84D', fillOpacity: 1, interactive: false }).addTo(heroPeta));
+  requestAnimationFrame(() => $('ovHero').classList.add('siap'));
+}
+let heroTerakhir = -1;
+function heroGulir(p) {
+  if (!heroPeta || Math.abs(p - heroTerakhir) < .0005) return;
+  heroTerakhir = p;
+  const e = halus(batas((p - .1) / .68));
+  const r = 8000 * Math.pow(1000 / 8000, e);                  // 8 km → 1 km, terasa seperti zoom
+  heroLingkar.setRadius(r);
+  heroPeta.invalidateSize({ pan: false });
+  const z = heroPeta.getBoundsZoom(heroPusat.toBounds(r * 2.25));
+  heroPeta.setView(heroPusat, z, { animate: false });
+  $('hudRadius').innerHTML = angka(r / 1000, 1) + '<small>km</small>';
+  $('hudKos').textContent = heroJarak.filter(d => d <= r).length;
+  const hero = $('ovHero');
+  hero.style.setProperty('--judul', (1 - batas(p / .22)).toFixed(3));
+  hero.style.setProperty('--hud', batas((p - .06) / .1).toFixed(3) * (1 - batas((p - .86) / .1)).toFixed(3));
+  const cap = batas((p - .74) / .16);
+  hero.style.setProperty('--cap', cap.toFixed(3));
+  hero.classList.toggle('cap-aktif', cap > .5);
+  hero.style.setProperty('--p', p.toFixed(3));
+}
+
+// 4. terbang dari fakultas ke fakultas (fakultas dengan kos terdekat terbanyak)
+let tbPeta, tbLapis, tbData = [], tbAktif = -2;
+function buatTerbang() {
+  tbData = FAKULTAS.map(f => {
+    const kode = f.properties.kode;
+    const dekat = KOS.map(k => k.properties).filter(p => p.ke_fakultas[kode].jalan_menit <= 15);
+    const termurah = dekat.filter(adaHarga).sort((a, b) => a.harga_bulan - b.harga_bulan)[0];
+    const tercepat = [...dekat].sort((a, b) => a.ke_fakultas[kode].jalan_menit - b.ke_fakultas[kode].jalan_menit)[0];
+    return { kode, nama: f.properties.nama, ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]], dekat, termurah, tercepat };
+  }).filter(x => x.kode !== 'REKTORAT').sort((a, b) => b.dekat.length - a.dekat.length).slice(0, 6);
+  $('ovTerbang').style.setProperty('--langkah', tbData.length + 1);
+  tbPeta = L.map('terbangPeta', { zoomSnap: 0, zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).setView(heroPusat, 14.6);
+  L.tileLayer(ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 }).addTo(tbPeta);
+  tbLapis = L.layerGroup().addTo(tbPeta);
+  $('terbangTab').innerHTML = tbData.map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="false"><b>${esc(x.kode)}</b><span>${x.dekat.length} kos</span></button>`).join('');
+  $$('#terbangTab button').forEach(b => b.onclick = () => keLangkahTerbang(+b.dataset.i));
+  tampilTerbang(DIAM() ? 0 : -1);
+}
+function keLangkahTerbang(i) {
+  const sec = $('ovTerbang');
+  if (DIAM() || innerWidth <= 900 && getComputedStyle(sec.querySelector('.terbang-stage')).position !== 'sticky') return tampilTerbang(i);
+  const per = (sec.offsetHeight - innerHeight) / (tbData.length + 1);
+  scrollTo({ top: sec.offsetTop + per * (i + 1.5), behavior: 'smooth' });
+}
+function terbangGulir() {
+  const sec = $('ovTerbang');
+  if (!tbPeta || DIAM()) return;
+  const r = sec.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const i = Math.min(tbData.length - 1, Math.floor(kemajuan(sec) * (tbData.length + 1)) - 1);
+  tampilTerbang(i);
+}
+function tampilTerbang(i) {
+  if (i === tbAktif) return;
+  tbAktif = i;
+  tbPeta.invalidateSize({ pan: false });
+  $('ovTerbang').classList.toggle('mulai', i < 0);
+  $$('#terbangTab button').forEach(b => b.setAttribute('aria-selected', +b.dataset.i === i));
+  tbLapis.clearLayers();
+  const x = tbData[i];
+  const dekatId = new Set(x ? x.dekat.map(p => p.id) : []);
+  KOS.forEach(f => {
+    const on = dekatId.has(f.properties.id);
+    L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], on
+      ? { radius: 5, weight: 1.5, color: '#fff', fillColor: '#E8452A', fillOpacity: 1, interactive: false }
+      : { radius: 3, weight: 0, fillColor: '#8b8680', fillOpacity: x ? .45 : .9, interactive: false }).addTo(tbLapis);
+  });
+  if (!x) { tbPeta.flyTo(heroPusat, 14.6, { duration: .9 }); $('terbangCap').innerHTML = ''; return; }
+  L.marker(x.ll, { interactive: false, icon: L.divIcon({ className: 'denyut', html: '<i></i><i></i><b></b>', iconSize: [18, 18] }) }).addTo(tbLapis);
+  tbPeta.flyTo(x.ll, 15.9, { duration: 1.1 });
+  const m = (p) => angka(p.ke_fakultas[x.kode].jalan_menit);
+  $('terbangCap').innerHTML = `<div class="tc-isi">
+    <p class="eyebrow-k">${String(i + 1).padStart(2, '0')} / ${String(tbData.length).padStart(2, '0')}</p>
+    <h3>${esc(x.kode)}</h3><p class="tc-nama">${esc(x.nama)}</p>
+    <dl class="tc-stat"><div><dt>Kos ≤ 15 menit</dt><dd>${x.dekat.length}</dd></div>
+      ${x.tercepat ? `<div><dt>Paling dekat</dt><dd>${m(x.tercepat)}′</dd></div>` : ''}
+      ${x.termurah ? `<div><dt>Termurah</dt><dd>${rpPendek(x.termurah.harga_bulan)}</dd></div>` : ''}</dl>
+    ${x.termurah ? `<p class="tc-catat">Termurah: ${esc(x.termurah.nama)}, ${m(x.termurah)} menit jalan kaki.</p>` : ''}
+    <button type="button" class="btn btn-primary" data-fak="${esc(x.kode)}">Lihat kos ${esc(x.kode)} di peta <i data-ico="arrow"></i></button></div>`;
+  pasangIkon($('terbangCap'));
+  $('terbangCap').querySelector('[data-fak]').onclick = (e) => { state.fakultas = e.currentTarget.dataset.fak; state.waktuMaks = 15; perluSinkronUI = true; location.hash = '#/peta'; };
+}
+
+// 5. strip kos berfoto yang bergeser ke samping
+function buatStrip() {
+  const pilih = KOS.map(f => f.properties).filter(p => p.foto && p.foto.length && ratingG(p) && adaHarga(p))
+    .map(p => ({ p, d: fakTerdekat(p) })).sort((a, b) => a.d[1].jalan_menit - b.d[1].jalan_menit).slice(0, 10);
+  $('stripIsi').innerHTML = pilih.map(({ p, d }) => {
+    const k = kat(p.harga_bulan);
+    return `<button type="button" class="strip-kartu" data-kos="${esc(p.id)}">
+      <span class="sk-foto"><img src="${esc(p.foto[0].kecil)}" alt="Foto ${esc(p.nama)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><em>${angka(d[1].jalan_menit)}′ ke ${esc(d[0])}</em></span>
+      <span class="sk-kat" style="--w:${k.warna}">${k.nama}</span>
+      <b>${esc(p.nama)}</b>
+      <small>${rpPendek(p.harga_bulan)}/bulan · ★ ${String(p.gmaps.rating).replace('.', ',')} (${p.gmaps.ulasan} ulasan)</small></button>`;
+  }).join('') + `<a class="strip-kartu strip-akhir" href="#/peta"><span>Semua <b>${KOS.length}</b> kos ada di peta</span><i data-ico="arrow"></i></a>`;
+  pasangIkon($('stripIsi'));
+  $$('#stripIsi [data-kos]').forEach(b => b.onclick = () => bukaDiPeta(b.dataset.kos));
+}
+function stripGulir() {
+  const sec = $('ovStrip'), isi = $('stripIsi');
+  if (DIAM() || getComputedStyle(sec.querySelector('.strip-stage')).position !== 'sticky') { isi.style.transform = ''; return; }
+  const p = kemajuan(sec), geser = Math.max(0, isi.scrollWidth - isi.parentElement.clientWidth);
+  isi.style.transform = `translate3d(${(-geser * halus(p)).toFixed(1)}px,0,0)`;
+  $('stripBar').style.transform = `scaleX(${p.toFixed(3)})`;
 }
 
 const DATASET = [
@@ -1140,7 +1302,7 @@ const kosContohTur = () => {
   return [...c].sort((a, b) => skorRating(b) - skorRating(a))[0] || hasilFilter().filter(adaHarga)[0];
 };
 const TUR = [
-  { detik: 20, hash: '#/', fokus: '.hero', judul: 'Masalahnya',
+  { detik: 20, hash: '#/', fokus: '#heroCap', aksi: () => scrollTo(0, $('ovHero').offsetHeight - innerHeight), judul: 'Masalahnya',
     teks: 'Maba sering memilih kos hanya dari tulisan "dekat Undip". Padahal kampus Tembalang luas dan berbukit. Kost For You menilai kos dari lokasinya: waktu jalan kaki nyata ke fakultas, tanjakan, harga wajar, fasilitas sekitar, dan rating penghuni.' },
   { detik: 20, hash: '#/', fokus: '#ovKategori', judul: 'Data nyata + kurasi harga',
     teks: `${KOS.length} kos: ${KOS_HARGA().length} lengkap dari Mamikos dan ${KOS.length - KOS_HARGA().length} dari direktori publik (abu-abu, harga belum ada). Semuanya dikelompokkan ke 4 kategori harga. Setiap data mencantumkan sumber dan tanggal, tidak ada yang dikarang.` },

@@ -31,7 +31,7 @@
 
 ## C. Cara paling gampang: tombol **Mode Presentasi** (± 5 menit)
 
-Di kanan atas ada tombol **▶ Mode Presentasi**. Klik tombol itu, lalu website berjalan langkah demi langkah
+Di kanan atas ada tombol merah **Presentasi ▶**. Klik tombol itu, lalu website berjalan langkah demi langkah
 (**15 langkah, total ± 5 menit**). Setiap langkah membuka halaman yang tepat, menyalakan fitur yang dibahas, dan
 menampilkan kotak penjelasan di kiri bawah.
 

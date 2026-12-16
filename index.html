@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Kost For You — Undip Edition</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=6">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8">
   <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/style.css?v=8">
 </head>
 <body>
 
@@ -21,12 +21,11 @@
 <div class="main">
   <header class="topbar" id="topbar">
     <a class="brand" href="#/" aria-label="Kost For You Undip Edition, ke beranda">
-      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M6.5 15.2 16 7.5l9.5 7.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.2V24a1.2 1.2 0 0 0 1.2 1.2h10.6a1.2 1.2 0 0 0 1.2-1.2v-9.8L16 9z" fill="#fff"/><rect x="13.9" y="18.2" width="4.2" height="7" rx="1" fill="#2563EB"/><circle cx="16" cy="14.6" r="1.6" fill="#FBBF24"/></svg></span>
-      <span class="brand-text"><b>Kost For <span>You</span></b><small class="edisi">Undip Edition</small></span>
+      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4.5 15.5 16 6l11.5 9.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.5 13.6V25.5h15V13.6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"/><path d="M13.6 25.5v-6.2h4.8v6.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text"><b>Kost For You</b><small class="edisi">Undip Edition</small></span>
     </a>
-    <nav class="nav-pill" id="navUtama" aria-label="Navigasi utama">
-      <span class="nav-glider" id="navGlider" aria-hidden="true"></span>
-      <a href="#/" data-nav="overview"><i data-ico="home"></i><span>Beranda</span></a>
+    <nav class="nav-garis" id="navUtama" aria-label="Navigasi utama">
+            <a href="#/" data-nav="overview"><i data-ico="home"></i><span>Beranda</span></a>
       <a href="#/peta" data-nav="peta"><i data-ico="map"></i><span>Peta</span></a>
       <a href="#/ideal" data-nav="ideal"><i data-ico="target"></i><span>Kos Ideal</span></a>
       <a href="#/cerita" data-nav="cerita"><i data-ico="story"></i><span>Cerita</span></a>
@@ -36,60 +35,114 @@
       <a href="#/tentang" data-nav="tentang"><i data-ico="info"></i><span>Tentang</span></a>
     </nav>
     <div class="top-right">
-      <button type="button" class="btn btn-sm btn-glow" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><i data-ico="play"></i><span>Mode Presentasi</span></button>
+      <button type="button" class="btn-tur" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><span>Presentasi</span><b aria-hidden="true">&#9654;</b></button>
     </div>
   </header>
 
-  <!-- ============ HALAMAN: OVERVIEW ============ -->
-  <section class="page" data-page="overview">
-    <div class="wrap">
-      <div class="hero">
-        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-        <div>
-          <span class="eyebrow">WebGIS · Undip Tembalang, Semarang</span>
-          <h1>Pilih kos dari <em>fakultasmu</em>.<br>Bukan dari tebakan.</h1>
-          <p class="lead">Bandingkan kos di sekitar Undip berdasarkan waktu jalan kaki nyata ke fakultas, seberapa menanjak rutenya, kewajaran harga, dan fasilitas dalam 5 menit jalan kaki.</p>
-          <div class="row gap">
-            <a class="btn btn-primary" href="#/peta">Eksplorasi Peta <i data-ico="arrow"></i></a>
-            <a class="btn" href="#/ideal"><i data-ico="target"></i>Cari Kos Ideal</a>
+  <!-- ============ HALAMAN: BERANDA ============ -->
+  <section class="page page-home" data-page="overview">
+
+    <!-- 1. Pembuka: turun dari langit Semarang ke kampus, lingkaran pencarian mengecil saat digulir -->
+    <section class="hero" id="ovHero" aria-label="Pembuka">
+      <div class="hero-stage">
+        <div id="heroPeta" class="hero-peta" aria-hidden="true"></div>
+        <div class="hero-tint" aria-hidden="true"></div>
+        <p class="hero-eyebrow">Undip Tembalang &middot; Semarang</p>
+        <h1 class="hero-judul" aria-label="Kos dekat kampus."><span class="baris" data-pecah>Kos dekat</span><span class="baris" data-pecah>kampus.</span></h1>
+        <div class="hero-hud" aria-hidden="true">
+          <span class="hud-label">Radius dari pusat kampus</span>
+          <b class="hud-angka" id="hudRadius">8,0<small>km</small></b>
+          <span class="hud-kos"><b id="hudKos">0</b> kos di dalam lingkaran</span>
+          <span class="hud-jalan" id="hudJalan">1 km &asymp; 12 menit jalan kaki</span>
+        </div>
+        <div class="hero-cap" id="heroCap">
+          <p class="eyebrow-k">Kost For You &middot; Undip Edition</p>
+          <p class="hero-lead">Pilih kos dari fakultasmu, bukan dari tebakan. Waktu jalan kaki nyata ke <span data-n="fak">13</span> fakultas, tanjakan rute, kewajaran harga, dan fasilitas di sekitarnya.</p>
+          <div class="hero-aksi">
+            <a class="btn btn-primary btn-lg" href="#/peta">Buka Peta Kos <i data-ico="arrow"></i></a>
+            <a class="btn btn-kaca btn-lg" href="#/ideal">Cari Kos Ideal</a>
           </div>
         </div>
-        <div class="hero-kpi" id="ovKpi"></div>
+        <span class="hero-gulir" aria-hidden="true">Gulir untuk turun <i></i></span>
+        <span class="hero-kredit">Citra &copy; Esri, Maxar</span>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-head">
-          <div><h3>Sebaran harga kos per kategori</h3><p class="muted">Klik salah satu kategori untuk langsung membuka peta yang sudah tersaring.</p></div>
-          <a class="btn btn-soft btn-sm" href="#/peta">Buka Peta Penuh <i data-ico="external"></i></a>
+    <!-- 2. Angka besar -->
+    <section class="angka" id="ovAngka" data-ungkap>
+      <span class="angka-cakram" aria-hidden="true"></span>
+      <p class="eyebrow-k">Sudah dipetakan</p>
+      <h2 class="angka-judul" aria-label="Semua kos di satu peta."><span class="baris"><span><span data-n="kos">97</span> kos,</span></span><span class="baris"><span>satu peta.</span></span></h2>
+      <p class="angka-isi">Setiap titik punya harga, fasilitas, rute jalan kaki ke tiap fakultas, dan seberapa menanjak jalannya. Yang tidak tercantum di sumber ditulis apa adanya, tidak dikarang.</p>
+      <div class="angka-stat" id="ovKpi"></div>
+    </section>
+
+    <!-- 3. Kelas harga -->
+    <section class="blok blok-kat">
+      <div class="isi">
+        <div class="blok-kepala" data-ungkap>
+          <p class="eyebrow-k">Sebaran harga</p>
+          <h2 class="judul-besar">Pilih kelas harga,<br>langsung ke peta.</h2>
+          <p class="blok-sub">Klik satu kelas untuk membuka peta yang sudah tersaring.</p>
         </div>
         <div class="kat-grid" id="ovKategori"></div>
       </div>
+    </section>
 
-      <div class="grid-2">
-        <div class="card">
-          <div class="card-head"><div><h3>Fakultas dengan pilihan kos terbanyak</h3><p class="muted">Jumlah kos yang terjangkau ≤ 15 menit jalan kaki</p></div><a class="link" href="#/statistik">Statistik <i data-ico="external"></i></a></div>
-          <div id="ovFakultas" class="rank"></div>
+    <!-- 4. Terbang dari fakultas ke fakultas -->
+    <section class="terbang" id="ovTerbang">
+      <div class="terbang-stage">
+        <div id="terbangPeta" class="terbang-peta" aria-hidden="true"></div>
+        <div class="terbang-intro" id="terbangIntro">
+          <p class="eyebrow-k">Mulai dari fakultasmu</p>
+          <h2>Tiap fakultas,<br>kosnya sendiri.</h2>
+          <p>Gulir untuk terbang dari satu fakultas ke fakultas lain. Titik merah adalah kos yang bisa dicapai &le; 15 menit jalan kaki lewat jalan sebenarnya, bukan garis lurus.</p>
         </div>
-        <div class="card">
-          <div class="card-head"><div><h3>Kos termurah per fakultas</h3><p class="muted">Pilihan termurah dalam ≤ 15 menit jalan kaki</p></div></div>
-          <div id="ovMurah" class="rank"></div>
+        <div class="terbang-cap" id="terbangCap" aria-live="polite"></div>
+        <div class="terbang-tab" id="terbangTab" role="tablist" aria-label="Pilih fakultas"></div>
+        <span class="terbang-kredit">Peta dasar &copy; Esri &middot; &copy; OpenStreetMap</span>
+      </div>
+    </section>
+
+    <!-- 5. Strip kos berfoto, bergeser ke samping saat digulir -->
+    <section class="strip" id="ovStrip">
+      <div class="strip-stage">
+        <div class="strip-kepala isi">
+          <div><p class="eyebrow-k">Kos berfoto &amp; ber-rating</p><h2 class="judul-besar">Lihat dulu,<br>baru survei.</h2></div>
+          <p class="blok-sub">Foto dimuat langsung dari halaman publik Mamikos, tidak disalin. Menit = jalan kaki ke fakultas terdekat. Klik kartu untuk membuka di peta.</p>
+        </div>
+        <div class="strip-rel"><div class="strip-isi" id="stripIsi"></div></div>
+        <div class="strip-jalur" aria-hidden="true"><span id="stripBar"></span></div>
+      </div>
+    </section>
+
+    <!-- 6. Cara kerja -->
+    <section class="blok blok-cara">
+      <div class="isi">
+        <div class="blok-kepala" data-ungkap>
+          <p class="eyebrow-k">Cara kerjanya</p>
+          <h2 class="judul-besar">Empat langkah,<br>dari titik ke keputusan.</h2>
+        </div>
+        <div class="flow">
+          <a class="flow-item" href="#/peta" data-ungkap><span class="flow-no">01</span><h4>Jelajahi peta kos</h4><p>Titik kos per kelas harga, mode klaster, dan peta kepadatan. Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta &rarr;</b></a>
+          <a class="flow-item" href="#/peta" data-ungkap><span class="flow-no">02</span><h4>Hitung rute</h4><p>Rute tercepat (Dijkstra) di jaringan jalan OSM, dengan kecepatan jalan kaki menurut tanjakan (fungsi Tobler).</p><b>Lihat rute &rarr;</b></a>
+          <a class="flow-item" href="#/statistik" data-ungkap><span class="flow-no">03</span><h4>Nilai harganya</h4><p>Harga dibandingkan median kos sejenis dalam radius 1,5 km, jadi terlihat mana yang wajar dan mana yang kemahalan.</p><b>Lihat statistik &rarr;</b></a>
+          <a class="flow-item" href="#/panduan" data-ungkap><span class="flow-no">04</span><h4>Putuskan</h4><p>Bandingkan hingga 3 kos berdampingan, ukur jarak sendiri, lalu cek ulang di sumber dan survei langsung.</p><b>Baca panduan &rarr;</b></a>
         </div>
       </div>
+    </section>
 
-      <h2 class="sec-title">Cara Kost For You membantu memilih kos</h2>
-      <p class="muted sec-sub">Empat tahap yang dipakai untuk membantu maba menilai kos sebelum survei langsung.</p>
-      <div class="flow">
-        <a class="flow-item" href="#/peta"><span class="mono">01</span><h4>Jelajahi peta kos</h4><p>Peta titik kos per kategori harga, mode klaster, dan peta kepadatan (heatmap). Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta →</b></a>
-        <a class="flow-item" href="#/peta"><span class="mono">02</span><h4>Analisis jaringan</h4><p>Rute tercepat (Dijkstra) dari kos ke fakultas di jaringan jalan OSM, dengan kecepatan jalan kaki menurut tanjakan (fungsi Tobler).</p><b>Lihat rute →</b></a>
-        <a class="flow-item" href="#/statistik"><span class="mono">03</span><h4>Analisis harga</h4><p>Harga dibandingkan median kos sejenis dalam radius 1,5 km sehingga terlihat mana yang wajar dan mana yang kemahalan.</p><b>Lihat statistik →</b></a>
-        <a class="flow-item" href="#/panduan"><span class="mono">04</span><h4>Keputusan</h4><p>Bandingkan hingga 3 kos berdampingan, ukur jarak/buffer sendiri, lalu cek ulang di sumber dan survei langsung.</p><b>Baca panduan →</b></a>
+    <!-- 7. Asal data -->
+    <section class="blok blok-data">
+      <div class="isi">
+        <div class="blok-kepala blok-kepala-baris" data-ungkap>
+          <div><p class="eyebrow-k">Asal data</p><h2 class="judul-besar">Semua angka<br>ada sumbernya.</h2></div>
+          <a class="btn" href="#/katalog">Katalog lengkap <i data-ico="arrow"></i></a>
+        </div>
+        <div class="table-wrap" data-ungkap><table class="tbl" id="ovDataset"></table></div>
       </div>
+    </section>
 
-      <div class="card">
-        <div class="card-head"><div><h3>Kredibilitas &amp; asal data</h3><p class="muted">Semua angka berasal dari data yang benar-benar ditemukan. Data yang tidak tercantum di sumber ditulis apa adanya, tidak dikarang.</p></div><a class="btn btn-sm" href="#/katalog">Katalog lengkap</a></div>
-        <div class="table-wrap"><table class="tbl" id="ovDataset"></table></div>
-      </div>
-    </div>
     <footer class="foot" data-foot></footer>
   </section>
 
@@ -460,7 +513,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=" crossorigin="anonymous"></script>
-<script src="data/data.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="data/data.js?v=8"></script>
+<script src="js/app.js?v=8"></script>
 </body>
 </html>
