@@ -128,14 +128,14 @@ function router() {
   const nama = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'overview';
   const hal = HALAMAN[nama] ? nama : 'overview';
   $$('.page').forEach(p => p.classList.toggle('active', p.dataset.page === hal));
-  $$('.sidebar nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === hal));
-  $('crumbPage').textContent = HALAMAN[hal].judul;
-  $('crumbTag').textContent = HALAMAN[hal].tag;
+  $$('#navUtama a').forEach(a => a.classList.toggle('active', a.dataset.nav === hal));
+  geserGlider();
   document.title = 'Kost For You — Undip Edition';   // judul tab selalu nama website
   document.body.classList.remove('menu-open');
   if (!$('modal').hidden) tutupModal();
   if (hal !== 'peta') document.body.classList.remove('fullmap');
   window.scrollTo(0, 0);
+  animasiMasuk(hal);
 
   if (!sudahDibuat[hal]) { sudahDibuat[hal] = true; ({ overview: buatOverview, peta: buatPeta, ideal: buatIdeal, cerita: buatCerita, statistik: buatStatistik, katalog: buatKatalog, panduan: buatPanduan, tentang: buatTentang })[hal](); }
   if (hal === 'ideal') setTimeout(() => rkMap && rkMap.invalidateSize(), 60);
@@ -148,17 +148,63 @@ function router() {
     }, 60);
   }
 }
+/* ---------- animasi: pil menu yang bergeser & elemen yang muncul bergantian ---------- */
+function geserGlider(instan) {
+  const g = $('navGlider'), a = document.querySelector('#navUtama a.active');
+  if (!g) return;
+  if (!a) { g.style.opacity = 0; return; }
+  if (instan) g.classList.add('instan');
+  g.style.opacity = 1;
+  g.style.width = a.offsetWidth + 'px';
+  g.style.height = a.offsetHeight + 'px';
+  g.style.transform = `translate(${a.offsetLeft}px, ${a.offsetTop}px)`;
+  // di HP menu bisa digeser ke samping: pastikan menu aktif terlihat
+  const nav = $('navUtama');
+  if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: a.offsetLeft - nav.clientWidth / 2 + a.offsetWidth / 2, behavior: instan ? 'auto' : 'smooth' });
+  if (instan) requestAnimationFrame(() => requestAnimationFrame(() => g.classList.remove('instan')));
+}
+const SUSUN = '.hero > div:not(.aurora), .hero-kpi .kpi, .wrap > .card, .wrap > .grid-2 > .card, .wrap > .grid-3 > *, .kat-grid > *, .flow > *, .sec-title, .sec-sub, .st-paper, .st-card, .kpi-row > .kpi';
+function animasiMasuk(hal) {
+  const page = document.querySelector(`.page[data-page="${hal}"]`);
+  if (!page || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // dijalankan setelah isi halaman dibuat (beberapa halaman baru diisi saat pertama dibuka)
+  requestAnimationFrame(() => {
+    let n = 0;
+    page.querySelectorAll(SUSUN).forEach(el => {
+      el.classList.remove('muncul'); void el.offsetWidth;          // ulang animasi
+      el.style.setProperty('--tunda', Math.min(n++, 12) * 55 + 'ms');
+      el.classList.add('muncul');
+    });
+    if (hal === 'overview') hitungNaik(page);
+  });
+}
+// angka KPI "menghitung naik" dari 0 (hanya untuk angka bulat biasa)
+function hitungNaik(root) {
+  root.querySelectorAll('.kpi b').forEach(b => {
+    const asli = b.dataset.asli || b.textContent.trim();
+    b.dataset.asli = asli;
+    if (!/^\d+$/.test(asli)) return;
+    const target = +asli, t0 = performance.now(), lama = 900;
+    const langkah = (t) => {
+      const k = Math.min((t - t0) / lama, 1), e = 1 - Math.pow(1 - k, 3);
+      b.textContent = Math.round(target * e);
+      if (k < 1) requestAnimationFrame(langkah); else b.textContent = asli;
+    };
+    requestAnimationFrame(langkah);
+    setTimeout(() => { b.textContent = asli; }, lama + 400);   // pengaman: angka akhir pasti benar
+  });
+}
+
 let antrianKos = null;
 function bukaDiPeta(id) { antrianKos = id; if (location.hash === '#/peta') router(); else location.hash = '#/peta'; }
 
 function pasangKerangka() {
   pasangIkon();
-  $('btnMenu').addEventListener('click', () => document.body.classList.toggle('menu-open'));
-  $('scrim').addEventListener('click', () => document.body.classList.remove('menu-open'));
-  $('btnCollapse').addEventListener('click', () => {
-    document.body.classList.toggle('collapsed');
-    setTimeout(() => window.map && map.invalidateSize(), 220);
-  });
+  // navbar: bayangan saat halaman digulir, glider ikut saat ukuran layar berubah
+  const cekGulir = () => document.body.classList.toggle('scrolled', window.scrollY > 8);
+  addEventListener('scroll', cekGulir, { passive: true }); cekGulir();
+  addEventListener('resize', () => geserGlider(true));
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => geserGlider(true));
   $$('[data-foot]').forEach(f => {
     f.innerHTML = `<span><b>Kost For You · Undip Edition</b> — bantu maba Universitas Diponegoro Tembalang cari kos dekat kampus · data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
       <span>Sumber: Mamikos (halaman publik), direktori publik + Google Maps, © kontributor OpenStreetMap, Copernicus DEM · Peta dasar © Esri</span>`;

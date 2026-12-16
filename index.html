@@ -5,53 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Kost For You — Undip Edition</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=5">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=6">
   <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 <body>
 
 <!-- =====================================================
-     SIDEBAR NAVIGASI (kiri)
-     ===================================================== -->
-<aside class="sidebar" id="sidebar" aria-label="Navigasi aplikasi">
-  <a class="brand" href="#/">
-    <span class="brand-logo" aria-hidden="true">
-      <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M6.5 15.2 16 7.5l9.5 7.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.2V24a1.2 1.2 0 0 0 1.2 1.2h10.6a1.2 1.2 0 0 0 1.2-1.2v-9.8L16 9z" fill="#fff"/><rect x="13.9" y="18.2" width="4.2" height="7" rx="1" fill="#2563EB"/><circle cx="16" cy="14.6" r="1.6" fill="#FBBF24"/></svg>
-    </span>
-    <span class="brand-text"><b>Kost For <span>You</span></b><small class="edisi">Undip Edition</small></span>
-  </a>
-  <nav>
-    <div class="nav-group">Workspace</div>
-    <a href="#/" data-nav="overview"><i data-ico="home"></i><span>Overview</span></a>
-    <a href="#/peta" data-nav="peta"><i data-ico="map"></i><span>Peta Interaktif</span></a>
-    <a href="#/ideal" data-nav="ideal"><i data-ico="target"></i><span>Cari Kos Ideal</span><em class="nav-new">baru</em></a>
-    <a href="#/cerita" data-nav="cerita"><i data-ico="story"></i><span>Cerita Kos</span><em class="nav-new">baru</em></a>
-    <a href="#/statistik" data-nav="statistik"><i data-ico="chart"></i><span>Statistik</span></a>
-    <a href="#/katalog" data-nav="katalog"><i data-ico="table"></i><span>Katalog Data</span></a>
-    <div class="nav-group">Referensi</div>
-    <a href="#/panduan" data-nav="panduan"><i data-ico="book"></i><span>Panduan Maba</span></a>
-    <a href="#/tentang" data-nav="tentang"><i data-ico="info"></i><span>Metode &amp; Tentang</span></a>
-  </nav>
-  <button type="button" class="side-collapse" id="btnCollapse"><i data-ico="sidebar"></i><span>Ciutkan sidebar</span></button>
-</aside>
-<div class="scrim" id="scrim"></div>
-
-<!-- =====================================================
-     AREA UTAMA
+     NAVIGASI ATAS (desktop) / BILAH BAWAH (HP)
      ===================================================== -->
 <div class="main">
-  <header class="topbar">
-    <button type="button" class="icon-btn only-mobile" id="btnMenu" aria-label="Buka menu"><i data-ico="menu"></i></button>
-    <div class="crumb"><span class="muted">Kost For You</span><span class="sep">›</span><b id="crumbPage">Overview</b><span class="pill" id="crumbTag">Ringkasan</span></div>
+  <header class="topbar" id="topbar">
+    <a class="brand" href="#/" aria-label="Kost For You Undip Edition, ke beranda">
+      <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M6.5 15.2 16 7.5l9.5 7.7" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 14.2V24a1.2 1.2 0 0 0 1.2 1.2h10.6a1.2 1.2 0 0 0 1.2-1.2v-9.8L16 9z" fill="#fff"/><rect x="13.9" y="18.2" width="4.2" height="7" rx="1" fill="#2563EB"/><circle cx="16" cy="14.6" r="1.6" fill="#FBBF24"/></svg></span>
+      <span class="brand-text"><b>Kost For <span>You</span></b><small class="edisi">Undip Edition</small></span>
+    </a>
+    <nav class="nav-pill" id="navUtama" aria-label="Navigasi utama">
+      <span class="nav-glider" id="navGlider" aria-hidden="true"></span>
+      <a href="#/" data-nav="overview"><i data-ico="home"></i><span>Beranda</span></a>
+      <a href="#/peta" data-nav="peta"><i data-ico="map"></i><span>Peta</span></a>
+      <a href="#/ideal" data-nav="ideal"><i data-ico="target"></i><span>Kos Ideal</span></a>
+      <a href="#/cerita" data-nav="cerita"><i data-ico="story"></i><span>Cerita</span></a>
+      <a href="#/statistik" data-nav="statistik"><i data-ico="chart"></i><span>Statistik</span></a>
+      <a href="#/katalog" data-nav="katalog"><i data-ico="table"></i><span>Data</span></a>
+      <a href="#/panduan" data-nav="panduan"><i data-ico="book"></i><span>Panduan</span></a>
+      <a href="#/tentang" data-nav="tentang"><i data-ico="info"></i><span>Tentang</span></a>
+    </nav>
     <div class="top-right">
-      <span class="pill mono hide-mobile">WGS84 · EPSG:4326</span>
-      <button type="button" class="btn btn-sm hide-mobile" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><i data-ico="play"></i>Mode Presentasi</button>
-      <a class="btn btn-primary btn-sm" href="#/peta"><i data-ico="map"></i>Buka Peta</a>
+      <button type="button" class="btn btn-sm btn-glow" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><i data-ico="play"></i><span>Mode Presentasi</span></button>
     </div>
   </header>
 
@@ -59,6 +44,7 @@
   <section class="page" data-page="overview">
     <div class="wrap">
       <div class="hero">
+        <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
         <div>
           <span class="eyebrow">WebGIS · Undip Tembalang, Semarang</span>
           <h1>Pilih kos dari <em>fakultasmu</em>.<br>Bukan dari tebakan.</h1>
@@ -474,7 +460,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=" crossorigin="anonymous"></script>
-<script src="data/data.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="data/data.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

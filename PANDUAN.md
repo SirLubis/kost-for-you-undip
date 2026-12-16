@@ -48,7 +48,7 @@ Kolom "Menit" adalah target kapan langkah itu sudah selesai.
 
 | # | Menit | Di layar | Yang diucapkan |
 |---|---|---|---|
-| 1 | 0:20 | **Overview**, bagian atas | "Selamat siang. Saya membuat **Kost For You, Undip Edition**, WebGIS untuk membantu maba mencari kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*, padahal kampus Tembalang luas dan berbukit." |
+| 1 | 0:20 | **Beranda**, bagian atas | "Selamat siang. Saya membuat **Kost For You, Undip Edition**, WebGIS untuk membantu maba mencari kos. Masalahnya: maba sering memilih kos dari tulisan *dekat Undip*, padahal kampus Tembalang luas dan berbukit." |
 | 2 | 0:40 | Kartu kategori harga | "Datanya nyata: 97 kos, 66 lengkap dari Mamikos dan 31 dari direktori publik yang belum ada harganya, jadi saya beri warna abu-abu. Semuanya dibagi ke 4 kategori harga." |
 | 3 | 1:05 | **Peta**, Fakultas Kedokteran | "Misalnya saya mahasiswa FK. Area biru adalah yang bisa dicapai 5, 10, dan 15 menit jalan kaki. Bentuknya tidak bulat karena mengikuti jalan sungguhan, dihitung dengan algoritma Dijkstra." |
 | 4 | 1:30 | Filter Hemat + Menengah, ≤20′ | "Ini fitur kurasi. Saya pilih Hemat dan Menengah, maksimal 20 menit, dan peta langsung berubah. Ada juga filter rating 4,5 ke atas. Temuannya: belum ada kos murah yang 15 menit atau kurang dari FK." |
@@ -56,13 +56,13 @@ Kolom "Menit" adalah target kapan langkah itu sudah selesai.
 | 6 | 2:15 | Grafik tanjakan | "Ini rutenya. Grafik ini menunjukkan naik-turunnya jalan. Kalau kursor saya gerakkan, titik merah di peta ikut bergerak." |
 | 7 | 2:35 | Buffer 400 m dari FK | "Ada juga alat analisis GIS. Buffer 400 meter dari FK menunjukkan berapa kos dan fasilitas di dalamnya." |
 | 8 | 2:50 | Heatmap | "Heatmap menunjukkan di mana kos paling padat." |
-| 9 | 3:10 | **Cerita Kos** | "Untuk orang awam ada halaman cerita atau *story map*. Halaman ini digulir bab demi bab, dan petanya ikut bergerak." |
+| 9 | 3:10 | **Cerita** | "Untuk orang awam ada halaman cerita atau *story map*. Halaman ini digulir bab demi bab, dan petanya ikut bergerak." |
 | 10 | 3:30 | Bab maba Kedokteran | "Contohnya bab ini: dalam 15 menit dari FK ada 13 kos, tetapi tidak ada yang berkategori murah." |
 | 11 | 3:45 | Profil kos pilihan | "Di bawahnya ada profil kos pilihan yang dipilih otomatis dari data." |
-| 12 | 4:10 | **Cari Kos Ideal** | "Ini sistem pendukung keputusan metode **SAW**. Pengguna mengatur bobot 6 kriteria, termasuk rating. Hasilnya skor 0 sampai 100 dan 5 kos terbaik beserta rutenya." |
+| 12 | 4:10 | **Kos Ideal** | "Ini sistem pendukung keputusan metode **SAW**. Pengguna mengatur bobot 6 kriteria, termasuk rating. Hasilnya skor 0 sampai 100 dan 5 kos terbaik beserta rutenya." |
 | 13 | 4:25 | **Statistik** | "Grafik ini menunjukkan kos yang dekat tidak selalu mahal." |
-| 14 | 4:40 | **Katalog Data** | "Semua data bisa diekspor ke CSV atau GeoJSON untuk QGIS, lengkap dengan sumber dan tanggalnya." |
-| 15 | 5:00 | **Metode & Tentang** | "Metode dan keterbatasannya ditulis terbuka. Web ini sudah online di **sirlubis.github.io/kost-for-you-undip** dengan HTTPS. Terima kasih." |
+| 14 | 4:40 | **Data** | "Semua data bisa diekspor ke CSV atau GeoJSON untuk QGIS, lengkap dengan sumber dan tanggalnya." |
+| 15 | 5:00 | **Tentang** | "Metode dan keterbatasannya ditulis terbuka. Web ini sudah online di **sirlubis.github.io/kost-for-you-undip** dengan HTTPS. Terima kasih." |
 **Tips:** bicara pelan, beri jeda 2 detik setelah peta berubah supaya penonton sempat melihat, dan tunjuk
 layar dengan kursor saat menyebut sesuatu.
 
