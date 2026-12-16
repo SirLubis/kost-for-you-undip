@@ -2139,8 +2139,10 @@ function buatPeta3D(ADEGAN, onGagal) {
     const c = a.kamera; let pusat, zoom;
     if (c.batas) {
       const b = c.batas.reduce((bb, xy) => bb.extend(xy), new gl.LngLatBounds(c.batas[0], c.batas[0]));
-      const cam = map.cameraForBounds(b, { padding: { top: 70, bottom: 80, left: 50, right: 50 }, bearing: c.bearing, maxZoom: 16.5 });
-      pusat = cam.center; zoom = cam.zoom - (c.mundur || 0);
+      // jarak tepi menyesuaikan ukuran peta (jendela kecil tidak membuat kamera gagal)
+      const kv = map.getCanvas(), H = kv.clientHeight || 300, W = kv.clientWidth || 300;
+      const cam = map.cameraForBounds(b, { padding: { top: Math.min(70, H * .18), bottom: Math.min(80, H * .2), left: Math.min(50, W * .1), right: Math.min(50, W * .1) }, bearing: c.bearing, maxZoom: 16.5 });
+      pusat = cam ? cam.center : b.getCenter(); zoom = (cam ? cam.zoom : 14.5) - (c.mundur || 0);
     } else { pusat = c.pusat; zoom = c.zoom; }
     const opsi = { center: pusat, zoom, pitch: c.pitch, bearing: c.bearing, offset: [0, c.turun ? Math.round(map.getCanvas().clientHeight * .2) : 0] };
     if (DIAM()) map.jumpTo(opsi); else map.flyTo({ ...opsi, duration: 2600, curve: 1.5, essential: true, easing: halusIO });
