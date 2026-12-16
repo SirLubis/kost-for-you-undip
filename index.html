@@ -5,13 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>Kost For You — Undip Edition</title>
-  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=8">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=9">
   <meta name="description" content="WebGIS untuk membantu mahasiswa baru Undip memilih kos berdasarkan waktu tempuh ke fakultas, tanjakan rute, harga wajar, dan fasilitas sekitar.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
+  <link rel="dns-prefetch" href="https://server.arcgisonline.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
   <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" integrity="sha256-YU3qCpj/P06tdPBJGPax0bm6Q1wltfwjsho5TR4+TYc=" crossorigin="anonymous">
-  <link rel="stylesheet" href="css/style.css?v=8">
+  <link rel="stylesheet" href="css/style.css?v=9">
 </head>
 <body>
 
@@ -37,6 +39,7 @@
     <div class="top-right">
       <button type="button" class="btn-tur" id="btnTur" title="Tur otomatis untuk presentasi (tombol ← → untuk pindah langkah)"><span>Presentasi</span><b aria-hidden="true">&#9654;</b></button>
     </div>
+    <span class="gulir-bar" id="gulirBar" aria-hidden="true"></span>
   </header>
 
   <!-- ============ HALAMAN: BERANDA ============ -->
@@ -48,7 +51,7 @@
         <div id="heroPeta" class="hero-peta" aria-hidden="true"></div>
         <div class="hero-tint" aria-hidden="true"></div>
         <p class="hero-eyebrow">Undip Tembalang &middot; Semarang</p>
-        <h1 class="hero-judul" aria-label="Kos dekat kampus."><span class="baris" data-pecah>Kos dekat</span><span class="baris" data-pecah>kampus.</span></h1>
+        <h1 class="hero-judul" aria-label="Kos dekat kampus."><span class="baris" data-pecah>Kos dekat</span><span class="baris baris-2"><span class="hero-ganti">kampus.</span></span></h1>
         <div class="hero-hud" aria-hidden="true">
           <span class="hud-label">Radius dari pusat kampus</span>
           <b class="hud-angka" id="hudRadius">8,0<small>km</small></b>
@@ -65,6 +68,14 @@
         </div>
         <span class="hero-gulir" aria-hidden="true">Gulir untuk turun <i></i></span>
         <span class="hero-kredit">Citra &copy; Esri, Maxar</span>
+      </div>
+    </section>
+
+    <!-- 1b. Manifesto: menyala kata demi kata -->
+    <section class="manifes" id="ovManifes">
+      <div class="isi">
+        <p class="eyebrow-k">Kenapa Kost For You</p>
+        <p class="manifes-teks" id="manifesTeks">"Dekat Undip" bisa berarti lima menit jalan santai <span class="gbr gbr-lebar" data-gbr="satelit"></span> atau dua puluh menit mendaki <span class="gbr gbr-garis" data-gbr="tanjakan"></span> setiap pagi. Kampus Tembalang luas dan berbukit, jadi setiap kos kami ukur dengan rute jalan kaki sebenarnya ke fakultasmu, lengkap dengan tanjakan, harga wajar, dan ulasan penghuninya <span class="gbr" data-gbr="kos"></span> sebelum kamu survei.</p>
       </div>
     </section>
 
@@ -112,22 +123,35 @@
           <p class="blok-sub">Foto dimuat langsung dari halaman publik Mamikos, tidak disalin. Menit = jalan kaki ke fakultas terdekat. Klik kartu untuk membuka di peta.</p>
         </div>
         <div class="strip-rel"><div class="strip-isi" id="stripIsi"></div></div>
-        <div class="strip-jalur" aria-hidden="true"><span id="stripBar"></span></div>
+        <div class="strip-bawah isi"><span class="strip-no" id="stripNo">01 / 10</span><div class="strip-jalur" aria-hidden="true"><span id="stripBar"></span></div></div>
       </div>
     </section>
 
-    <!-- 6. Cara kerja -->
+    <!-- 6. Cara kerja: rute dari kos ke kampus tergambar saat digulir -->
     <section class="blok blok-cara">
       <div class="isi">
         <div class="blok-kepala" data-ungkap>
           <p class="eyebrow-k">Cara kerjanya</p>
-          <h2 class="judul-besar">Empat langkah,<br>dari titik ke keputusan.</h2>
+          <h2 class="judul-besar">Dari titik di peta<br>ke <em>keputusan</em>.</h2>
         </div>
-        <div class="flow">
-          <a class="flow-item" href="#/peta" data-ungkap><span class="flow-no">01</span><h4>Jelajahi peta kos</h4><p>Titik kos per kelas harga, mode klaster, dan peta kepadatan. Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta &rarr;</b></a>
-          <a class="flow-item" href="#/peta" data-ungkap><span class="flow-no">02</span><h4>Hitung rute</h4><p>Rute tercepat (Dijkstra) di jaringan jalan OSM, dengan kecepatan jalan kaki menurut tanjakan (fungsi Tobler).</p><b>Lihat rute &rarr;</b></a>
-          <a class="flow-item" href="#/statistik" data-ungkap><span class="flow-no">03</span><h4>Nilai harganya</h4><p>Harga dibandingkan median kos sejenis dalam radius 1,5 km, jadi terlihat mana yang wajar dan mana yang kemahalan.</p><b>Lihat statistik &rarr;</b></a>
-          <a class="flow-item" href="#/panduan" data-ungkap><span class="flow-no">04</span><h4>Putuskan</h4><p>Bandingkan hingga 3 kos berdampingan, ukur jarak sendiri, lalu cek ulang di sumber dan survei langsung.</p><b>Baca panduan &rarr;</b></a>
+        <div class="cara-grid">
+          <figure class="rute-fig" aria-hidden="true">
+            <svg viewBox="0 0 400 560">
+              <path class="rute-bayang" d="M70 520 C 70 430, 170 430, 170 360 S 80 270, 140 210 S 330 190, 300 110 S 250 60, 330 40"/>
+              <path class="rute-garis" pathLength="1" d="M70 520 C 70 430, 170 430, 170 360 S 80 270, 140 210 S 330 190, 300 110 S 250 60, 330 40"/>
+              <g class="rute-titik" transform="translate(70 520)"><circle r="16"/><path d="M-8 2 0-6 8 2M-5 0v7h10V0" /></g>
+              <g class="rute-titik" transform="translate(170 360)"><circle r="12"/><text y="4">2</text></g>
+              <g class="rute-titik" transform="translate(140 210)"><circle r="12"/><text y="4">3</text></g>
+              <g class="rute-titik" transform="translate(330 40)"><circle r="16"/><path d="M-8 6h16M-6 6V-1M0 6V-1M6 6V-1M-9-2 0-8 9-2"/></g>
+            </svg>
+            <figcaption><span>Kos</span><span>Fakultas</span></figcaption>
+          </figure>
+        <div class="flow flow-cara">
+          <a class="flow-item" href="#/peta"><span class="flow-no">01</span><h4>Jelajahi peta kos</h4><p>Titik kos per kelas harga, mode klaster, dan peta kepadatan. Zona jangkauan 5/10/15 menit dari fakultas.</p><b>Buka peta &rarr;</b></a>
+          <a class="flow-item" href="#/peta"><span class="flow-no">02</span><h4>Hitung rute</h4><p>Rute tercepat (Dijkstra) di jaringan jalan OSM, dengan kecepatan jalan kaki menurut tanjakan (fungsi Tobler).</p><b>Lihat rute &rarr;</b></a>
+          <a class="flow-item" href="#/statistik"><span class="flow-no">03</span><h4>Nilai harganya</h4><p>Harga dibandingkan median kos sejenis dalam radius 1,5 km, jadi terlihat mana yang wajar dan mana yang kemahalan.</p><b>Lihat statistik &rarr;</b></a>
+          <a class="flow-item" href="#/panduan"><span class="flow-no">04</span><h4>Putuskan</h4><p>Bandingkan hingga 3 kos berdampingan, ukur jarak sendiri, lalu cek ulang di sumber dan survei langsung.</p><b>Baca panduan &rarr;</b></a>
+        </div>
         </div>
       </div>
     </section>
@@ -140,6 +164,21 @@
           <a class="btn" href="#/katalog">Katalog lengkap <i data-ico="arrow"></i></a>
         </div>
         <div class="table-wrap" data-ungkap><table class="tbl" id="ovDataset"></table></div>
+      </div>
+    </section>
+
+    <!-- 8. Penutup: jendela citra kampus melebar, ajakan memilih fakultas -->
+    <section class="finale" id="ovFinale">
+      <div class="fin-stage">
+        <div class="fin-jendela" id="finJendela" aria-hidden="true"><div class="fin-mozaik"></div></div>
+        <div class="fin-isi">
+          <p class="eyebrow-k">Giliranmu</p>
+          <h2>Mulai dari<br><em>fakultasmu</em>.</h2>
+          <p class="fin-sub">Pilih fakultas, peta langsung menampilkan kos yang bisa dicapai 15 menit jalan kaki.</p>
+          <div class="fin-fak" id="finFak"></div>
+          <a class="btn btn-primary btn-lg" href="#/peta">Buka Peta Kos <i data-ico="arrow"></i></a>
+        </div>
+        <span class="hero-kredit">Citra &copy; Esri, Maxar</span>
       </div>
     </section>
 
@@ -324,8 +363,8 @@
   <section class="page" data-page="ideal">
     <div class="wrap">
       <div class="page-head">
-        <div><span class="eyebrow">Sistem Pendukung Keputusan · metode SAW</span>
-          <h1 class="h1">Cari kos ideal versimu</h1>
+        <div><span class="eyebrow">03 &mdash; Sistem pendukung keputusan · metode SAW</span>
+          <h1 class="h1">Cari kos <em>ideal</em><br>versimu.</h1>
           <p class="muted">Atur apa yang paling penting buatmu. Setiap kos diberi <b>skor 0–100</b> dari beberapa kriteria sesuai bobot yang kamu pilih, lalu 5 terbaik langsung tampil di peta.</p></div>
       </div>
       <div class="ideal-grid">
@@ -389,7 +428,7 @@
       <div class="st-hero-isi">
         <div class="st-paper">
           <span class="tape kiri"></span><span class="tape kanan"></span>
-          <span class="eyebrow">Story Map · Kost For You Undip Edition</span>
+          <span class="eyebrow">04 &mdash; Story map</span>
           <h1>Cerita mencari kos<br>di <em>Tembalang</em></h1>
           <p class="lead">Kampus berbukit, harga beragam, dan ulasan penghuni. Gulir ke bawah, peta akan bercerita bab demi bab. Semua angka diambil langsung dari data kami.</p>
           <div class="st-meta" id="stMeta"></div>
@@ -421,7 +460,7 @@
   <section class="page" data-page="statistik">
     <div class="wrap">
       <div class="page-head">
-        <div><h1 class="h1">Statistik kos sekitar Undip</h1><p class="muted">Ringkasan angka dari <span data-n="kos">97</span> kos. Grafik harga hanya memakai <span data-n="harga">66</span> kos yang harganya diketahui. Pilih fakultas untuk menghitung ulang waktu tempuh.</p></div>
+        <div><span class="eyebrow">05 &mdash; Statistik</span><h1 class="h1">Angka-angka kos<br>sekitar <em>Undip</em>.</h1><p class="muted">Ringkasan angka dari <span data-n="kos">97</span> kos. Grafik harga hanya memakai <span data-n="harga">66</span> kos yang harganya diketahui. Pilih fakultas untuk menghitung ulang waktu tempuh.</p></div>
         <label class="inline-select">Fakultas<select id="stFakultas"></select></label>
       </div>
       <div class="kpi-row" id="stKpi"></div>
@@ -444,7 +483,7 @@
   <section class="page" data-page="katalog">
     <div class="wrap">
       <div class="page-head">
-        <div><h1 class="h1">Katalog data &amp; tabel atribut</h1><p class="muted">Inventaris dataset yang dipakai, plus tabel atribut seluruh kos yang bisa dicari, diurutkan, dan diekspor.</p></div>
+        <div><span class="eyebrow">06 &mdash; Katalog data</span><h1 class="h1">Semua data,<br><em>terbuka</em>.</h1><p class="muted">Inventaris dataset yang dipakai, plus tabel atribut seluruh kos yang bisa dicari, diurutkan, dan diekspor.</p></div>
         <div class="seg" id="katTabs"><button type="button" class="active" data-kt="kos">Tabel Kos (<span data-n="kos">97</span>)</button><button type="button" data-kt="dataset">Dataset (7)</button></div>
       </div>
       <div data-kbody="kos">
@@ -470,7 +509,7 @@
   <!-- ============ HALAMAN: PANDUAN ============ -->
   <section class="page" data-page="panduan">
     <div class="wrap">
-      <div class="page-head"><div><h1 class="h1">Panduan memilih kos untuk maba</h1><p class="muted">Cara memakai WebGIS ini dan hal yang perlu dicek sebelum membayar kos.</p></div></div>
+      <div class="page-head"><div><span class="eyebrow">07 &mdash; Panduan maba</span><h1 class="h1">Sebelum kamu<br><em>bayar</em> kos.</h1><p class="muted">Panduan memilih kos untuk maba: cara memakai WebGIS ini dan hal yang perlu dicek sebelum membayar kos.</p></div></div>
       <div class="search wide"><i data-ico="search"></i><input id="pdCari" type="search" placeholder="Cari panduan (mis. tanjakan, harga, jam malam)…"></div>
       <div class="seg chips-row" id="pdKat"></div>
       <div class="guide-grid" id="pdGrid"></div>
@@ -481,7 +520,7 @@
   <!-- ============ HALAMAN: METODE & TENTANG ============ -->
   <section class="page" data-page="tentang">
     <div class="wrap narrow">
-      <h1 class="h1">Metode &amp; tentang</h1>
+      <div class="page-head"><div><span class="eyebrow">08 &mdash; Metode &amp; tentang</span><h1 class="h1">Cara kami<br><em>menghitung</em>.</h1></div></div>
       <p class="lead">Kost For You (Undip Edition) adalah WebGIS tugas mata kuliah untuk membantu mahasiswa baru Universitas Diponegoro memilih kos di sekitar kampus Tembalang. Fokusnya bukan jual-beli kamar, tetapi <b>analisis lokasi</b> sebelum survei.</p>
       <div class="card"><h3>Metode analisis spasial</h3><div class="method" id="tgMetode"></div></div>
       <div class="card"><h3>Sumber data</h3><div class="table-wrap"><table class="tbl" id="tgSumber"></table></div></div>
@@ -513,7 +552,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" integrity="sha256-Hk4dIpcqOSb0hZjgyvFOP+cEmDXUKKNE/tT542ZbNQg=" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js" integrity="sha256-65UqrlgGoRAnKfKRuriH3eeDrOhZgZo1SCenduc+SGo=" crossorigin="anonymous"></script>
-<script src="data/data.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="data/data.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

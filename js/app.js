@@ -168,15 +168,11 @@ function geserGlider(instan) {
 const SUSUN = '.page-head, .wrap > .card, .wrap > .grid-2 > .card, .wrap > .grid-3 > *, .sec-title, .sec-sub, .st-paper, .st-card, .kpi-row > .kpi';
 function animasiMasuk(hal) {
   const page = document.querySelector(`.page[data-page="${hal}"]`);
-  if (!page || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (!page) return;
   // dijalankan setelah isi halaman dibuat (beberapa halaman baru diisi saat pertama dibuka)
   requestAnimationFrame(() => {
-    let n = 0;
-    page.querySelectorAll(SUSUN).forEach(el => {
-      el.classList.remove('muncul'); void el.offsetWidth;          // ulang animasi
-      el.style.setProperty('--tunda', Math.min(n++, 12) * 55 + 'ms');
-      el.classList.add('muncul');
-    });
+    page.querySelectorAll(SUSUN).forEach(el => { el.setAttribute('data-ungkap', ''); el.classList.remove('tampak'); });
+    ungkap(page);
   });
 }
 // angka KPI "menghitung naik" dari 0 (hanya untuk angka bulat biasa)
@@ -202,7 +198,18 @@ function bukaDiPeta(id) { antrianKos = id; if (location.hash === '#/peta') route
 function pasangKerangka() {
   pasangIkon();
   // navbar: bayangan saat halaman digulir, glider ikut saat ukuran layar berubah
-  const cekGulir = () => document.body.classList.toggle('scrolled', window.scrollY > 8);
+  let jadwalG = 0;
+  const cekGulir = () => {
+    document.body.classList.toggle('scrolled', window.scrollY > 8);
+    if (jadwalG) return;
+    jadwalG = requestAnimationFrame(() => {
+      jadwalG = 0;
+      const maks = document.documentElement.scrollHeight - innerHeight;
+      $('gulirBar').style.transform = `scaleX(${maks > 0 ? (scrollY / maks).toFixed(4) : 0})`;
+      const pg = document.querySelector('.page.active');
+      if (pg && pg.dataset.page !== 'overview') ungkap(pg);
+    });
+  };
   addEventListener('scroll', cekGulir, { passive: true }); cekGulir();
   addEventListener('resize', () => geserGlider(true));
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => geserGlider(true));
@@ -217,10 +224,21 @@ function pasangKerangka() {
           <div><b>Bantuan</b><a href="#/panduan">Panduan maba</a><a href="https://github.com/SirLubis/kost-for-you-undip" target="_blank" rel="noopener">Kode sumber ↗</a></div>
         </nav></div>
       <p class="kaki-besar" aria-hidden="true">KOST FOR YOU</p>
-      <div class="kaki-bawah"><span>Data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
+      <div class="kaki-bawah"><span class="kaki-jam"><i></i>Semarang · <b data-jam>--.--.--</b> WIB</span><span>Data diambil ${esc(KOS[0].properties.tanggal_ambil)}</span>
         <span>Sumber: Mamikos (halaman publik), direktori publik + Google Maps, © kontributor OpenStreetMap, Copernicus DEM · Peta dasar © Esri</span></div>`;
     f.setAttribute('data-ungkap', '');
+    pecahHuruf(f.querySelector('.kaki-besar'));
   });
+  const jam = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const tikJam = () => { const t = jam.format(new Date()); $$('[data-jam]').forEach(b => { b.textContent = t; }); };
+  tikJam(); setInterval(tikJam, 1000);
+  // sorotan lembut mengikuti kursor di atas kartu
+  document.addEventListener('pointermove', (e) => {
+    const k = e.target.closest && e.target.closest('.card, .rk-card, .guide-card, .st-card');
+    if (!k) return;
+    const r = k.getBoundingClientRect();
+    k.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px'); k.style.setProperty('--my', (e.clientY - r.top).toFixed(0) + 'px');
+  }, { passive: true });
   // angka yang ditulis di HTML selalu disamakan dengan data
   const nAngka = { kos: KOS.length, fak: FAKULTAS.length, harga: KOS_HARGA().length };
   $$('[data-n]').forEach(el => { el.textContent = nAngka[el.dataset.n]; });
@@ -284,6 +302,8 @@ function buatOverview() {
   buatHeroBeranda();
   buatTerbang();
   buatStrip();
+  siapManifes();
+  buatPenutup();
   addEventListener('scroll', jadwalBeranda, { passive: true });
   addEventListener('resize', jadwalBeranda);
 }
@@ -301,22 +321,32 @@ function gulirBeranda() {
   document.body.classList.toggle('di-hero', !!aktif && scrollY < $('ovHero').offsetHeight - innerHeight * .9);
   if (!aktif) return;
   heroGulir(DIAM() ? 1 : kemajuan($('ovHero')));
+  manifesGulir();
   terbangGulir();
   stripGulir();
+  caraGulir();
+  penutupGulir();
   ungkap(aktif);
 }
 // elemen bertanda data-ungkap muncul saat masuk layar
 function ungkap(root) {
+  let n = 0;
   root.querySelectorAll('[data-ungkap]:not(.tampak)').forEach(el => {
-    if (el.getBoundingClientRect().top < innerHeight * .88) {
+    if (DIAM() || el.getBoundingClientRect().top < innerHeight * .9) {
+      el.style.setProperty('--tunda', Math.min(n++, 8) * 70 + 'ms');
       el.classList.add('tampak');
       if (el.id === 'ovAngka') hitungNaik(el);
     }
   });
 }
 
-// 1. pembuka: citra satelit, lingkaran radius yang mengecil dari 8 km ke 1 km
-let heroPeta, heroLingkar, heroPusat, heroJarak = [];
+// 1. pembuka: mozaik citra satelit buatan sendiri.
+//    Leaflet memuat ulang ubin setiap kali tingkat zoom berganti, sehingga gambar pecah saat digulir.
+//    Di sini setiap tingkat zoom dimuat SEKALI di awal, lalu hanya diperbesar/diperkecil oleh kartu grafis
+//    (transform). Tingkat yang lebih rendah selalu ada di bawahnya sebagai cadangan, jadi tidak pernah kosong.
+const PROYEKSI = (lng, lat) => { const s = Math.sin(lat * Math.PI / 180); return [(lng + 180) / 360, .5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)]; };
+const HP = { W: 0, H: 0, dpr: 1, lapis: {}, tingkat: [], titik: [], fak: [], antre: [] };
+let heroPusat, heroJarak = [];
 function pecahHuruf(el) {
   let i = 0;
   el.innerHTML = [...el.textContent].map(c => c === ' ' ? ' ' : `<span class="huruf" style="--i:${i++}" aria-hidden="true">${esc(c)}</span>`).join('');
@@ -324,38 +354,243 @@ function pecahHuruf(el) {
 function buatHeroBeranda() {
   let n = 0;
   $$('#ovHero [data-pecah]').forEach(el => { pecahHuruf(el); el.querySelectorAll('.huruf').forEach(h => h.style.setProperty('--i', n++)); });
+  gantiKata();
   const ks = FAKULTAS.map(f => f.geometry.coordinates);
-  heroPusat = L.latLng(ks.reduce((a, c) => a + c[1], 0) / ks.length, ks.reduce((a, c) => a + c[0], 0) / ks.length);
-  heroPeta = L.map('heroPeta', { zoomSnap: 0, zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, fadeAnimation: false, zoomAnimation: false, inertia: false }).setView(heroPusat, 12);
-  L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(heroPeta);
-  heroLingkar = L.circle(heroPusat, { radius: 8000, color: '#fff', weight: 1.6, dashArray: '7 7', fillColor: '#fff', fillOpacity: .05, interactive: false }).addTo(heroPeta);
+  const lng = ks.reduce((a, c) => a + c[0], 0) / ks.length, lat = ks.reduce((a, c) => a + c[1], 0) / ks.length;
+  heroPusat = L.latLng(lat, lng);
+  HP.lat = lat; HP.pusat = PROYEKSI(lng, lat);
   KOS.forEach(f => {
-    const ll = L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]);
-    heroJarak.push(heroPusat.distanceTo(ll));
-    L.circleMarker(ll, { radius: 3.2, weight: 1.2, color: '#fff', fillColor: '#E8452A', fillOpacity: 1, interactive: false }).addTo(heroPeta);
+    const [x, y] = f.geometry.coordinates;
+    heroJarak.push(heroPusat.distanceTo([y, x]));
+    HP.titik.push(PROYEKSI(x, y));
   });
-  FAKULTAS.forEach(f => L.circleMarker([f.geometry.coordinates[1], f.geometry.coordinates[0]], { radius: 4.5, weight: 2, color: '#111', fillColor: '#FFD84D', fillOpacity: 1, interactive: false }).addTo(heroPeta));
-  requestAnimationFrame(() => $('ovHero').classList.add('siap'));
+  HP.fak = FAKULTAS.map(f => PROYEKSI(...f.geometry.coordinates));
+  $('heroPeta').innerHTML = '<div class="hp-geser"><div class="hp-mozaik"></div><canvas class="hp-kanvas"></canvas></div>';
+  HP.mozaik = $('heroPeta').querySelector('.hp-mozaik');
+  HP.kanvas = $('heroPeta').querySelector('canvas'); HP.ctx = HP.kanvas.getContext('2d');
+  ukurHero();
+  let tunda = 0;
+  addEventListener('resize', () => { clearTimeout(tunda); tunda = setTimeout(ukurHero, 150); });
+  // peta sedikit bergeser mengikuti kursor, seperti melihat dari jendela pesawat
+  const stage = $('ovHero').querySelector('.hero-stage'), geser = $('heroPeta').querySelector('.hp-geser');
+  stage.addEventListener('pointermove', (e) => {
+    if (DIAM() || e.pointerType === 'touch') return;
+    const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    geser.style.transform = `translate3d(${(-x * 22).toFixed(1)}px, ${(-y * 16).toFixed(1)}px, 0)`;
+  });
+  stage.addEventListener('pointerleave', () => { geser.style.transform = ''; });
+  requestAnimationFrame(() => requestAnimationFrame(() => $('ovHero').classList.add('siap')));
+}
+const zoomUntuk = (r) => Math.log2(156543.03 * Math.cos(HP.lat * Math.PI / 180) * Math.min(HP.W, HP.H) / (4.5 * r));
+function ukurHero() {
+  const el = $('heroPeta'), W = el.clientWidth, H = el.clientHeight;
+  if (!W || !H || (Math.abs(W - HP.W) < 40 && Math.abs(H - HP.H) < 120)) return;     // abaikan bilah alamat HP yang naik-turun
+  HP.W = W; HP.H = H; HP.dpr = Math.min(2, devicePixelRatio || 1);
+  HP.kanvas.width = W * HP.dpr; HP.kanvas.height = H * HP.dpr;
+  HP.zMin = zoomUntuk(8000); HP.zMaks = zoomUntuk(1000);
+  HP.tingkat = []; for (let z = Math.round(HP.zMin); z <= Math.min(18, Math.round(HP.zMaks)); z++) HP.tingkat.push(z);
+  HP.mozaik.innerHTML = ''; HP.lapis = {}; HP.antre = [...HP.tingkat];
+  HP.tingkat.forEach(z => { const d = document.createElement('div'); d.className = 'hp-lapis'; d.style.zIndex = z; HP.mozaik.appendChild(d); HP.lapis[z] = { el: d, status: 0 }; });
+  muatBerikut();
+  heroTerakhir = -1; heroGulir(DIAM() ? 1 : kemajuan($('ovHero')));
+}
+// tingkat dimuat satu per satu dari yang paling jauh; tingkat yang sedang dibutuhkan diprioritaskan
+function muatBerikut(utama) {
+  if (utama != null && HP.lapis[utama] && !HP.lapis[utama].status) HP.antre = [utama, ...HP.antre.filter(z => z !== utama)];
+  if (HP.memuat) return;
+  const z = HP.antre.find(t => HP.lapis[t] && !HP.lapis[t].status);
+  if (z == null) { if (!HP.prefetch) { HP.prefetch = true; setTimeout(siapkanTerbang, 300); } return; }
+  HP.memuat = true;
+  muatLapis(z).then(() => { HP.memuat = false; muatBerikut(); });
+}
+function muatLapis(z) {
+  const L0 = HP.lapis[z]; L0.status = 1;
+  const n = 2 ** z * 256, cx = HP.pusat[0] * n, cy = HP.pusat[1] * n;
+  const sMin = 2 ** (Math.max(HP.zMin, z - .5) - z);                 // skala terkecil saat tingkat ini dipakai
+  const hw = HP.W / 2 / sMin + 40, hh = HP.H / 2 / sMin + 40;          // +40: ruang untuk geseran kursor
+  const tugas = [];
+  for (let ty = Math.floor((cy - hh) / 256); ty <= Math.floor((cy + hh) / 256); ty++) {
+    for (let tx = Math.floor((cx - hw) / 256); tx <= Math.floor((cx + hw) / 256); tx++) {
+      const img = new Image();
+      img.alt = ''; img.decoding = 'async'; img.draggable = false;
+      img.style.left = (tx * 256 - cx) + 'px'; img.style.top = (ty * 256 - cy) + 'px';
+      tugas.push(new Promise(ok => { img.onload = () => { img.classList.add('ok'); ok(); }; img.onerror = () => ok(); setTimeout(ok, 6000); }));
+      img.src = `${ESRI}World_Imagery/MapServer/tile/${z}/${ty}/${tx}`;
+      L0.el.appendChild(img);
+    }
+  }
+  return Promise.all(tugas).then(() => { L0.status = 2; heroTerakhir = -1; jadwalBeranda(); });
 }
 let heroTerakhir = -1;
 function heroGulir(p) {
-  if (!heroPeta || Math.abs(p - heroTerakhir) < .0005) return;
+  const box = $('heroPeta');
+  if (HP.W && (Math.abs(box.clientWidth - HP.W) >= 40 || Math.abs(box.clientHeight - HP.H) >= 120)) return ukurHero();   // ukuran layar berubah (putar HP, zoom browser)
+  if (!HP.W || Math.abs(p - heroTerakhir) < .0005) return;
   heroTerakhir = p;
   const e = halus(batas((p - .1) / .68));
-  const r = 8000 * Math.pow(1000 / 8000, e);                  // 8 km → 1 km, terasa seperti zoom
-  heroLingkar.setRadius(r);
-  heroPeta.invalidateSize({ pan: false });
-  const z = heroPeta.getBoundsZoom(heroPusat.toBounds(r * 2.25));
-  heroPeta.setView(heroPusat, z, { animate: false });
+  const r = 8000 * Math.pow(1000 / 8000, e);                          // 8 km → 1 km, terasa seperti zoom
+  const Z = zoomUntuk(r);
+  // tingkat terbaik: yang terdekat dengan zoom sekarang (diperkecil s/d 0,7× atau diperbesar s/d 1,4×)
+  const terbaik = Math.min(HP.tingkat[HP.tingkat.length - 1], Math.max(HP.tingkat[0], Math.round(Z)));
+  const siapPenuh = HP.lapis[terbaik] && HP.lapis[terbaik].status === 2;
+  HP.tingkat.forEach(z => {
+    const L0 = HP.lapis[z];
+    const tampil = z <= terbaik && (z >= terbaik - 1 || !siapPenuh) && L0.status;
+    L0.el.style.display = tampil ? '' : 'none';
+    if (tampil) L0.el.style.transform = `translate3d(${HP.W / 2}px, ${HP.H / 2}px, 0) scale(${2 ** (Z - z)})`;
+  });
+  if (!siapPenuh) muatBerikut(terbaik);
+  gambarHero(Z, r);
   $('hudRadius').innerHTML = angka(r / 1000, 1) + '<small>km</small>';
   $('hudKos').textContent = heroJarak.filter(d => d <= r).length;
   const hero = $('ovHero');
   hero.style.setProperty('--judul', (1 - batas(p / .22)).toFixed(3));
-  hero.style.setProperty('--hud', batas((p - .06) / .1).toFixed(3) * (1 - batas((p - .86) / .1)).toFixed(3));
+  hero.style.setProperty('--hud', (batas((p - .06) / .1) * (1 - batas((p - .86) / .1))).toFixed(3));
   const cap = batas((p - .74) / .16);
   hero.style.setProperty('--cap', cap.toFixed(3));
   hero.classList.toggle('cap-aktif', cap > .5);
   hero.style.setProperty('--p', p.toFixed(3));
+}
+// lingkaran radius dan titik kos digambar di kanvas: kos di dalam lingkaran menyala, di luar meredup
+function gambarHero(Z, r) {
+  const { ctx, W, H, dpr } = HP, k = 256 * 2 ** Z, [X0, Y0] = HP.pusat;
+  const sx = (x) => W / 2 + (x - X0) * k, sy = (y) => H / 2 + (y - Y0) * k;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const rpx = r / (156543.03 * Math.cos(HP.lat * Math.PI / 180) / 2 ** Z);
+  ctx.beginPath(); ctx.arc(W / 2, H / 2, rpx, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fill();
+  ctx.setLineDash([7, 7]); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke(); ctx.setLineDash([]);
+  HP.titik.forEach(([x, y], i) => {
+    const dalam = heroJarak[i] <= r;
+    ctx.beginPath(); ctx.arc(sx(x), sy(y), dalam ? 3.6 : 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = dalam ? '#FF5A3C' : 'rgba(255,255,255,.55)'; ctx.fill();
+    if (dalam) { ctx.lineWidth = 1.2; ctx.strokeStyle = '#fff'; ctx.stroke(); }
+  });
+  HP.fak.forEach(([x, y]) => {
+    ctx.beginPath(); ctx.arc(sx(x), sy(y), 4.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFD84D'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#111'; ctx.stroke();
+  });
+}
+// kata kedua judul berganti: kampus → FT → FK → ... (huruf berbalik keluar-masuk)
+function gantiKata() {
+  const el = document.querySelector('#ovHero .hero-ganti'); if (!el) return;
+  const kata = ['kampus.', ...FAKULTAS.map(f => f.properties.kode).filter(k => k !== 'REKTORAT' && k !== 'SV').map(k => k + '.')];
+  let i = 0;
+  const isi = (w) => [...w].map((c, j) => `<span class="ganti-h" style="--j:${j}">${esc(c)}</span>`).join('');
+  el.innerHTML = `<span class="ganti-isi">${isi(kata[0])}</span>`;
+  if (DIAM()) return;
+  setInterval(() => {
+    if (document.hidden || !document.querySelector('.page[data-page="overview"].active') || scrollY > innerHeight * .5) return;
+    const lama = el.querySelector('.ganti-isi');
+    i = (i + 1) % kata.length;
+    lama.classList.add('keluar');
+    const baru = document.createElement('span'); baru.className = 'ganti-isi masuk'; baru.innerHTML = isi(kata[i]);
+    el.style.width = el.offsetWidth + 'px';
+    setTimeout(() => {
+      lama.remove(); el.appendChild(baru);
+      el.style.width = baru.offsetWidth + 'px';
+      requestAnimationFrame(() => requestAnimationFrame(() => baru.classList.remove('masuk')));
+      setTimeout(() => { el.style.width = ''; }, 700);
+    }, 380);
+  }, 2600);
+}
+
+// ubin peta gelap untuk tiap fakultas diunduh lebih dulu (diam-diam, setelah citra pembuka selesai),
+// supaya saat "terbang" antar fakultas peta langsung tajam
+function siapkanTerbang() {
+  if (!tbData.length) return;
+  const W = innerWidth, H = innerHeight, sudah = new Set();
+  const ambil = (lat, lng, z) => {
+    z = Math.min(16, Math.round(z));
+    const n = 2 ** z * 256, [X, Y] = PROYEKSI(lng, lat), cx = X * n, cy = Y * n;
+    for (let ty = Math.floor((cy - H / 2) / 256); ty <= Math.floor((cy + H / 2) / 256); ty++)
+      for (let tx = Math.floor((cx - W / 2) / 256); tx <= Math.floor((cx + W / 2) / 256); tx++) {
+        const k = `${z}/${ty}/${tx}`; if (sudah.has(k)) continue; sudah.add(k);
+        new Image().src = `${ESRI}Canvas/World_Dark_Gray_Base/MapServer/tile/${k}`;
+      }
+  };
+  ambil(heroPusat.lat, heroPusat.lng, 14.6);
+  tbData.forEach(x => { ambil(x.ll[0], x.ll[1], 15.9); ambil(x.ll[0], x.ll[1], 15); });
+}
+
+// manifesto: kalimat menyala kata demi kata saat dibaca, dengan gambar kecil di tengah kalimat
+function siapManifes() {
+  const el = $('manifesTeks'); if (!el) return;
+  [...el.childNodes].forEach(nd => {
+    if (nd.nodeType !== 3) return;
+    const frag = document.createDocumentFragment();
+    nd.textContent.split(/(\s+)/).forEach(w => {
+      if (!w) return;
+      if (/^\s+$/.test(w)) frag.appendChild(document.createTextNode(' '));
+      else { const s = document.createElement('span'); s.className = 'kata'; s.textContent = w; frag.appendChild(s); }
+    });
+    el.replaceChild(frag, nd);
+  });
+  // gambar sisipan: citra satelit kampus, garis tanjakan, dan foto kos dari sumber
+  const n = 2 ** 16, [X, Y] = PROYEKSI(heroPusat.lng, heroPusat.lat);
+  const kosFoto = KOS.map(f => f.properties).find(p => p.foto && p.foto.length && ratingG(p));
+  const isi = {
+    satelit: `<img src="${ESRI}World_Imagery/MapServer/tile/16/${Math.floor(Y * n)}/${Math.floor(X * n)}" alt="" loading="lazy">`,
+    tanjakan: `<svg viewBox="0 0 120 48" aria-hidden="true"><path d="M2 44 C 20 42, 28 40, 40 32 S 62 14, 74 16 S 98 8, 118 4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M2 44 C 20 42, 28 40, 40 32 S 62 14, 74 16 S 98 8, 118 4 V48 H2Z" fill="currentColor" opacity=".18"/></svg>`,
+    kos: kosFoto ? `<img src="${esc(kosFoto.foto[0].kecil)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : '',
+  };
+  el.querySelectorAll('[data-gbr]').forEach(g => { g.innerHTML = isi[g.dataset.gbr] || ''; });
+  HP.kata = [...el.querySelectorAll('.kata, .gbr')];
+}
+function manifesGulir() {
+  const sec = $('ovManifes'); if (!sec || !HP.kata) return;
+  const r = sec.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const t = $('manifesTeks').getBoundingClientRect();
+  const p = DIAM() ? 1 : batas((innerHeight * .85 - t.top) / (t.height + innerHeight * .4));
+  const nyala = Math.round(p * HP.kata.length);
+  HP.kata.forEach((k, i) => k.classList.toggle('on', i < nyala));
+}
+
+// cara kerja: rute dari kos ke kampus tergambar sendiri, langkah yang sedang dibaca menyala
+function caraGulir() {
+  const sec = document.querySelector('.blok-cara'); if (!sec) return;
+  const r = sec.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const p = DIAM() ? 1 : batas((innerHeight * .6 - r.top) / (r.height - innerHeight * .4));
+  sec.style.setProperty('--rute', (1 - p).toFixed(3));
+  const langkah = $$('.blok-cara .flow-item');
+  let aktif = 0;
+  langkah.forEach((el, i) => { if (el.getBoundingClientRect().top < innerHeight * .58) aktif = i; });
+  langkah.forEach((el, i) => el.classList.toggle('aktif', i === aktif));
+  $$('.blok-cara .rute-titik').forEach((t, i) => t.classList.toggle('on', p >= [.02, .34, .64, .94][i]));
+}
+
+// penutup: jendela citra satelit melebar penuh, lalu ajakan memilih fakultas
+function buatPenutup() {
+  const jendela = $('finJendela'); if (!jendela) return;
+  const z = 16, n = 2 ** z, [X, Y] = PROYEKSI(heroPusat.lng, heroPusat.lat), cx = X * n * 256, cy = Y * n * 256;
+  let h = '';
+  for (let ty = Math.floor(cy / 256) - 3; ty <= Math.floor(cy / 256) + 3; ty++)
+    for (let tx = Math.floor(cx / 256) - 5; tx <= Math.floor(cx / 256) + 5; tx++)
+      h += `<img src="${ESRI}World_Imagery/MapServer/tile/${z}/${ty}/${tx}" alt="" loading="lazy" style="left:${tx * 256 - cx}px;top:${ty * 256 - cy}px">`;
+  jendela.querySelector('.fin-mozaik').innerHTML = h;
+  $('finFak').innerHTML = FAKULTAS.map(f => f.properties).filter(p => p.kode !== 'REKTORAT')
+    .sort((a, b) => a.kode.localeCompare(b.kode))
+    .map(p => `<button type="button" data-fak="${esc(p.kode)}" title="${esc(p.nama)}">${esc(p.kode)}</button>`).join('');
+  $$('#finFak [data-fak]').forEach(b => b.onclick = () => { state.fakultas = b.dataset.fak; state.waktuMaks = 15; perluSinkronUI = true; location.hash = '#/peta'; });
+}
+function penutupGulir() {
+  const sec = $('ovFinale'); if (!sec) return;
+  const r = sec.getBoundingClientRect();
+  if (r.bottom < 0 || r.top > innerHeight) return;
+  const p = DIAM() ? 1 : halus(batas(kemajuan(sec) / .7));
+  sec.style.setProperty('--buka', p.toFixed(3));
+  sec.classList.toggle('terbuka', p > .85);
+}
+
+// strip: kartu sedikit miring mengikuti kecepatan gulir, ada penghitung kartu
+let stripY = 0, stripMiring = 0, stripJalan = 0;
+function stripCondong() {
+  const d = scrollY - stripY; stripY = scrollY;
+  stripMiring += (Math.max(-7, Math.min(7, d * .12)) - stripMiring) * .25;
+  $('stripIsi').style.setProperty('--miring', stripMiring.toFixed(2) + 'deg');
+  if (Math.abs(stripMiring) > .05) { cancelAnimationFrame(stripJalan); stripJalan = requestAnimationFrame(stripCondong); }
 }
 
 // 4. terbang dari fakultas ke fakultas (fakultas dengan kos terdekat terbanyak)
@@ -370,7 +605,7 @@ function buatTerbang() {
   }).filter(x => x.kode !== 'REKTORAT').sort((a, b) => b.dekat.length - a.dekat.length).slice(0, 6);
   $('ovTerbang').style.setProperty('--langkah', tbData.length + 1);
   tbPeta = L.map('terbangPeta', { zoomSnap: 0, zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false }).setView(heroPusat, 14.6);
-  L.tileLayer(ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16 }).addTo(tbPeta);
+  L.tileLayer(ESRI + 'Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 16, keepBuffer: 6, updateWhenZooming: false }).addTo(tbPeta);
   tbLapis = L.layerGroup().addTo(tbPeta);
   $('terbangTab').innerHTML = tbData.map((x, i) => `<button type="button" role="tab" data-i="${i}" aria-selected="false"><b>${esc(x.kode)}</b><span>${x.dekat.length} kos</span></button>`).join('');
   $$('#terbangTab button').forEach(b => b.onclick = () => keLangkahTerbang(+b.dataset.i));
@@ -442,6 +677,9 @@ function stripGulir() {
   const p = kemajuan(sec), geser = Math.max(0, isi.scrollWidth - isi.parentElement.clientWidth);
   isi.style.transform = `translate3d(${(-geser * halus(p)).toFixed(1)}px,0,0)`;
   $('stripBar').style.transform = `scaleX(${p.toFixed(3)})`;
+  const n = isi.querySelectorAll('[data-kos]').length;
+  $('stripNo').textContent = String(1 + Math.round(p * (n - 1))).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
+  stripCondong();
 }
 
 const DATASET = [
