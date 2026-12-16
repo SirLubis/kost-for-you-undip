@@ -1505,3 +1505,54 @@ body.di-hero .gulir-bar { opacity: 0; }
   .ml-foto-kartu img { width: 76px; height: 54px; }
 }
 @media (prefers-reduced-motion: reduce) { .ml-foto, .bab .st-galeri figure { animation: none; transition: none; opacity: 1; transform: none; } }
+
+/* =========================================================
+   TAHAP 6 — peta Cerita bisa diklik, tombol Presentasi tersembunyi
+   ========================================================= */
+/* tombol Presentasi: tersembunyi sampai diaktifkan (tekan P / ketuk logo 5x) */
+#btnTur { display: none; }
+body.tur-siap #btnTur { display: inline-flex; animation: turMuncul .45s var(--pegas); }
+@keyframes turMuncul { from { opacity: 0; transform: translateY(-6px) scale(.9); } }
+
+/* label fakultas & pin peringkat bisa diklik */
+.ml-lbl { pointer-events: none; }
+.ml-lbl .fak-label, .ml-pin .pin-rank { pointer-events: auto; cursor: pointer; border: 0; font: inherit; transition: transform .2s var(--pegas), box-shadow .2s; }
+.ml-lbl button.fak-label { font-size: 11px; font-weight: 800; letter-spacing: .04em; }
+.ml-lbl .fak-label:hover, .ml-pin .pin-rank:hover { transform: translateY(-2px) scale(1.08); }
+.ml-lbl .fak-label:focus-visible, .ml-pin .pin-rank:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* jendela info saat titik diklik */
+.ml-popup .maplibregl-popup-content, .ml-popup .leaflet-popup-content-wrapper { padding: 0; border-radius: 16px; background: #FFFCF7; box-shadow: 0 18px 40px -14px rgba(23, 19, 15, .45), 0 0 0 1px rgba(23, 19, 15, .08); overflow: hidden; }
+.ml-popup .leaflet-popup-content { margin: 0; width: 240px !important; }
+.ml-popup .maplibregl-popup-tip { border-top-color: #FFFCF7; border-bottom-color: #FFFCF7; }
+.ml-popup .maplibregl-popup-close-button, .ml-popup a.leaflet-popup-close-button { top: 6px; right: 6px; width: 26px; height: 26px; border-radius: 50%; background: rgba(23, 19, 15, .55); color: #fff; font-size: 16px; line-height: 24px; padding: 0; z-index: 2; }
+.mlp { width: 240px; font-family: inherit; color: var(--ink); }
+.mlp-foto { display: block; width: 100%; height: 118px; padding: 0; border: 0; cursor: zoom-in; background: #E9E1D4; }
+.mlp-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mlp-eyebrow { display: flex; align-items: center; gap: 5px; margin: 12px 14px 0; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.mlp-eyebrow i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.mlp > b { display: block; margin: 3px 14px 0; font-size: 15px; line-height: 1.25; padding-right: 18px; }
+.mlp p { margin: 5px 14px 0; font-size: 12.5px; line-height: 1.45; color: var(--ink-2, #4a4239); }
+.mlp p strong { color: var(--ink); }
+.mlp-aksi { padding: 10px 14px 14px; }
+.mlp-aksi button { width: 100%; height: 34px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; transition: background .2s, transform .2s var(--pegas); }
+.mlp-aksi button:hover { background: var(--accent); transform: translateY(-1px); }
+
+/* petunjuk kecil di peta */
+.st-petunjuk { position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 3; padding: 7px 14px; border-radius: 999px; background: rgba(23, 19, 15, .82); color: #F3ECE2; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; transition: opacity .5s, transform .5s var(--pegas); }
+.st-petunjuk.hilang { opacity: 0; transform: translate(-50%, 8px); }
+@media (max-width: 900px) { .st-petunjuk { bottom: 54px; font-size: 11px; } }
+/* petunjuk di kanan atas agar tidak menutupi legenda; foto popup lebih ringkas */
+.st-petunjuk { left: auto; right: 14px; top: 14px; bottom: auto; transform: none; max-width: 60%; white-space: normal; text-align: right; }
+.st-petunjuk.hilang { transform: translateY(-6px); }
+.mlp-foto { height: 100px; }
+@media (max-width: 900px) { .st-petunjuk { top: auto; bottom: 50px; right: 10px; } }
+@media (max-width: 900px) {
+  .mlp { width: 210px; }
+  .ml-popup .leaflet-popup-content { width: 210px !important; }
+  .mlp-foto { height: 70px; }
+  .mlp > b { font-size: 13.5px; }
+  .mlp p { font-size: 11.5px; }
+  .mlp-aksi { padding: 8px 12px 12px; }
+  .mlp-aksi button { height: 30px; font-size: 12px; }
+}

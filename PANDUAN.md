@@ -31,7 +31,12 @@
 
 ## C. Cara paling gampang: tombol **Mode Presentasi** (± 5 menit)
 
-Di kanan atas ada tombol merah **Presentasi ▶**. Klik tombol itu, lalu website berjalan langkah demi langkah
+Tombol merah **Presentasi ▶** disembunyikan dulu supaya tampilan bersih. Cara memunculkannya:
+- **Laptop:** tekan tombol **P** di keyboard (tekan P lagi untuk menyembunyikan).
+- **HP:** ketuk logo **Kost For You** di kiri atas 5 kali dengan cepat.
+- Atau buka alamat dengan tambahan `?presentasi`, misalnya `https://sirlubis.github.io/kost-for-you-undip/?presentasi`.
+
+Setelah muncul, tombol tetap ada walau halaman dimuat ulang (sampai disembunyikan lagi). Klik tombol itu, lalu website berjalan langkah demi langkah
 (**15 langkah, total ± 5 menit**). Setiap langkah membuka halaman yang tepat, menyalakan fitur yang dibahas, dan
 menampilkan kotak penjelasan di kiri bawah.
 

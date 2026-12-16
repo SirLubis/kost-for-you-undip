@@ -243,6 +243,13 @@ function pasangKerangka() {
   const nAngka = { kos: KOS.length, fak: FAKULTAS.length, harga: KOS_HARGA().length };
   $$('[data-n]').forEach(el => { el.textContent = nAngka[el.dataset.n]; });
   $('btnTur').addEventListener('click', () => mulaiTur(0));
+  // tombol Presentasi tersembunyi dulu. Munculkan/sembunyikan: tekan P, buka alamat dengan ?presentasi, atau ketuk logo 5x cepat (HP)
+  const aturTombolTur = (tampil) => { document.body.classList.toggle('tur-siap', tampil); try { localStorage.setItem('kfy-presentasi', tampil ? '1' : '0'); } catch { } };
+  let simpanTur = null; try { simpanTur = localStorage.getItem('kfy-presentasi'); } catch { }
+  aturTombolTur(/[?&]presentasi\b/.test(location.search) || simpanTur === '1');
+  const ganti = () => aturTombolTur(!document.body.classList.contains('tur-siap'));
+  document.addEventListener('keydown', (e) => { if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName) && turAktif < 0) ganti(); });
+  let ketuk = []; document.querySelector('.brand').addEventListener('click', () => { const t = Date.now(); ketuk = ketuk.filter(x => t - x < 2000).concat(t); if (ketuk.length >= 5) { ketuk = []; ganti(); } });
   // modal
   $('modalX').addEventListener('click', tutupModal);
   $('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') tutupModal(); });
@@ -1823,7 +1830,9 @@ function stPaneBaru() {
   el.classList.remove('st-keluar', 'st-masuk'); el.classList.add('st-tunggu');
   return el;
 }
-const stTitik = (p, gaya = {}) => L.circleMarker(ll(p), { radius: 6, color: '#fff', weight: 1.5, fillColor: kat(p.harga_bulan).warna, fillOpacity: .95, pane: stPane, className: 'st-titik', ...gaya });
+const stTitik = (p, gaya = {}) => L.circleMarker(ll(p), { radius: 6, color: '#fff', weight: 1.5, fillColor: kat(p.harga_bulan).warna, fillOpacity: .95, pane: stPane, className: 'st-titik', ...gaya })
+  .bindPopup(() => kartuKosCerita(p), { className: 'ml-popup', maxWidth: 270 })
+  .on('popupopen', (e) => { const el = e.popup.getElement(); el.querySelectorAll('[data-kos-peta]').forEach(b => b.onclick = () => bukaDiPeta(b.dataset.kosPeta)); el.querySelectorAll('[data-kos-foto]').forEach(b => b.onclick = () => bukaFotoCerita(fotoKos(p, p.nama))); });
 function stLabelFak(kode, kuat) {
   L.marker(fakLL(kode), { pane: stPane + 'L', icon: L.divIcon({ className: '', html: `<span class="fak-label ${kuat ? 'aktif' : ''}">${kode}</span>`, iconSize: null }), interactive: false }).addTo(stLyr);
 }
@@ -2035,10 +2044,11 @@ function buatPeta3D(ADEGAN, onGagal) {
   const BASE = { jalan: ras('World_Street_Map', 18), abu: ras('Canvas/World_Light_Gray_Base', 16), topo: ras('World_Topo_Map', 18), satelit: ras('World_Imagery', 19) };
   const map = new gl.Map({
     container: 'stMap', center: KAMPUS, zoom: 14.2, pitch: 40, bearing: -14, maxPitch: 75, scrollZoom: false, attributionControl: false, trackResize: false,
+    pixelRatio: Math.min(devicePixelRatio || 1, innerWidth < 900 ? 2 : 1),   // laptop: cukup 1x agar ringan di kartu grafis bawaan
     style: { version: 8, sources: { ...BASE,
       dem: { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], tileSize: 256, maxzoom: 14, encoding: 'terrarium' },
       omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
-      titik: { type: 'geojson', data: KOSONG }, panas: { type: 'geojson', data: KOSONG }, menara: { type: 'geojson', data: KOSONG }, zona: { type: 'geojson', data: KOSONG },
+      titik: { type: 'geojson', data: KOSONG, promoteId: 'id' }, panas: { type: 'geojson', data: KOSONG }, menara: { type: 'geojson', data: KOSONG, promoteId: 'id' }, zona: { type: 'geojson', data: KOSONG, promoteId: 'menit' },
       rute0: { type: 'geojson', data: KOSONG, lineMetrics: true }, rute1: { type: 'geojson', data: KOSONG, lineMetrics: true } },
       layers: [
         { id: 'latar', type: 'background', paint: { 'background-color': '#EFE9DF' } },
@@ -2046,18 +2056,25 @@ function buatPeta3D(ADEGAN, onGagal) {
         { id: 'bayang-bukit', type: 'hillshade', source: 'dem', layout: { visibility: 'none' }, paint: { 'hillshade-exaggeration': .55, 'hillshade-shadow-color': '#3b2a1a', 'hillshade-highlight-color': '#fff8ea' } },
         { id: 'panas', type: 'heatmap', source: 'panas', paint: { 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 13, 18, 16, 46], 'heatmap-intensity': 1.1, 'heatmap-opacity': 0,
           'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(147,197,253,0)', .2, '#93C5FD', .45, '#2563EB', .7, '#D97706', 1, '#DC2626'] } },
-        { id: 'zona-3d', type: 'fill-extrusion', source: 'zona', paint: { 'fill-extrusion-color': ['get', 'warna'], 'fill-extrusion-height': 0, 'fill-extrusion-base': 0, 'fill-extrusion-opacity': .62 } },
+        { id: 'zona-3d', type: 'fill-extrusion', source: 'zona', paint: { 'fill-extrusion-color': ['get', 'warna'], 'fill-extrusion-height': ['*', ['get', 'h'], ['coalesce', ['feature-state', 's'], 0]], 'fill-extrusion-base': ['*', ['get', 'dasar'], ['coalesce', ['feature-state', 's'], 0]], 'fill-extrusion-opacity': .62 } },
         { id: 'bangunan', type: 'fill-extrusion', source: 'omt', 'source-layer': 'building', minzoom: 14.5,
           paint: { 'fill-extrusion-color': '#E7DCCB', 'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 7], 'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0], 'fill-extrusion-opacity': 0, 'fill-extrusion-opacity-transition': { duration: 900 } } },
         ...[0, 1].flatMap(n => [
           { id: `rute${n}-alas`, type: 'line', source: `rute${n}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 9, 'line-gradient': 'rgba(255,255,255,0)' } },
           { id: `rute${n}`, type: 'line', source: `rute${n}`, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-width': 5, 'line-gradient': 'rgba(0,0,0,0)' } }]),
-        { id: 'titik', type: 'circle', source: 'titik', paint: { 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-radius': 0, 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0 } },
-        { id: 'menara', type: 'fill-extrusion', source: 'menara', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': 0, 'fill-extrusion-opacity': .9 } },
+        { id: 'titik', type: 'circle', source: 'titik', paint: { 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'], 'circle-radius': ['*', ['get', 'r'], ['coalesce', ['feature-state', 's'], 0]], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0 } },
+        { id: 'menara', type: 'fill-extrusion', source: 'menara', paint: { 'fill-extrusion-color': ['get', 'c'], 'fill-extrusion-height': ['*', ['get', 'h'], ['coalesce', ['feature-state', 's'], 0]], 'fill-extrusion-opacity': .9 } },
       ] },
   });
   map.addControl(new gl.NavigationControl({ visualizePitch: true }), 'top-left');
   map.addControl(new gl.AttributionControl({ compact: true, customAttribution: 'Peta dasar © Esri · Ketinggian: AWS Terrain Tiles · Bangunan © OpenStreetMap, OpenFreeMap' }), 'bottom-right');
+  // petunjuk singkat: hilang setelah pengguna menyentuh peta
+  const kotakPeta = map.getContainer().parentElement;
+  let tunjuk = kotakPeta.querySelector('.st-petunjuk');
+  if (!tunjuk) { tunjuk = document.createElement('div'); tunjuk.className = 'st-petunjuk'; kotakPeta.appendChild(tunjuk); }
+  tunjuk.textContent = innerWidth < 900 ? 'Ketuk titik, pin, atau label untuk info' : 'Klik titik, pin, atau label untuk info · klik kanan + seret untuk memutar';
+  const sembunyiTunjuk = () => tunjuk.classList.add('hilang');
+  ['mousedown', 'touchstart'].forEach(ev => kotakPeta.addEventListener(ev, sembunyiTunjuk, { once: true, passive: true }));
   let gagal = false;
   map.on('error', (e) => { console.warn('peta 3D:', e.error && e.error.message); if (!map.loaded() && !gagal && /webgl|context/i.test(String(e.error && e.error.message))) { gagal = true; onGagal && onGagal(); } });
 
@@ -2070,20 +2087,29 @@ function buatPeta3D(ADEGAN, onGagal) {
   // animasi satu angka 0→1, berhenti sendiri jika bab berganti
   const tween = (ms, tiap, tok, akhir) => {
     const t0 = performance.now();
-    const f = (now) => { if (tok !== token) return; const x = Math.min(1, (now - t0) / ms); tiap(x); if (x < 1) requestAnimationFrame(f); else akhir && akhir(); };
+    let lalu = 0;
+    const f = (now) => { if (tok !== token) return; const x = Math.min(1, (now - t0) / ms); if (x >= 1 || now - lalu >= 24) { lalu = now; tiap(x); } if (x < 1) requestAnimationFrame(f); else akhir && akhir(); };
     requestAnimationFrame(f);
   };
   const halusIO = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
   // ---- isi yang tumbuh: semua bergantung pada satu nilai t (0 → 1,6) ----
+  // hanya lapisan yang sedang berisi yang diperbarui tiap bingkai (lebih ringan, peta tidak tersendat)
+  let lapisIsi = new Set(['titik', 'menara', 'zona', 'panas']);
+  const TV = { validate: false };
+  const klem = (x) => x < 0 ? 0 : x > 1 ? 1 : x;
+  const pantul = (u) => u <= 0 ? 0 : u < .6 ? 1.25 * u / .6 : u < 1 ? 1.25 - .25 * (u - .6) / .4 : 1;   // sedikit memantul
+  let fitur = { titik: [], menara: [], zona: [] }; const skalaLalu = new Map();
+  const aturSkala = (src, id, v) => { const k = src + id; v = Math.round(v * 200) / 200; if (skalaLalu.get(k) === v) return; skalaLalu.set(k, v); map.setFeatureState({ source: src, id }, { s: v }); };
+  const setIsi = (src, fc) => { fitur[src] = fc.features || []; map.getSource(src).setData(fc); };
   const tumbuh = (t) => {
-    const k = ['interpolate', ['linear'], ['/', ['-', t, ['*', ['get', 'd'], .6]], .4], 0, 0, .6, 1.25, 1, 1];   // sedikit memantul
-    map.setPaintProperty('titik', 'circle-radius', ['*', ['get', 'r'], k]);
-    map.setPaintProperty('titik', 'circle-stroke-opacity', Math.max(0, Math.min(1, t * 2)));
-    map.setPaintProperty('menara', 'fill-extrusion-height', ['*', ['get', 'h'], ['interpolate', ['linear'], ['/', ['-', t, ['*', ['get', 'd'], .5]], .9], 0, 0, 1, 1]]);
-    map.setPaintProperty('zona-3d', 'fill-extrusion-height', ['*', ['get', 'h'], ['interpolate', ['linear'], ['-', t, ['get', 'tunda']], 0, 0, .8, 1]]);
-    map.setPaintProperty('zona-3d', 'fill-extrusion-base', ['*', ['get', 'dasar'], ['interpolate', ['linear'], ['-', t, ['get', 'tunda']], 0, 0, .8, 1]]);
-    map.setPaintProperty('panas', 'heatmap-opacity', Math.max(0, Math.min(.85, t * .7)));
+    if (lapisIsi.has('titik')) {
+      fitur.titik.forEach(f => aturSkala('titik', f.properties.id, pantul((t - f.properties.d * .6) / .4)));
+      map.setPaintProperty('titik', 'circle-stroke-opacity', Math.max(0, Math.min(1, t * 2)), TV);
+    }
+    if (lapisIsi.has('menara')) fitur.menara.forEach(f => aturSkala('menara', f.properties.id, klem((t - f.properties.d * .5) / .9)));
+    if (lapisIsi.has('zona')) fitur.zona.forEach(f => aturSkala('zona', f.properties.menit, klem((t - f.properties.tunda) / .8)));
+    if (lapisIsi.has('panas')) map.setPaintProperty('panas', 'heatmap-opacity', Math.max(0, Math.min(.85, t * .7)), TV);
   };
   const gambarRute = (n, warna, x) => {
     const g = (c) => x <= 0 ? 'rgba(0,0,0,0)' : x >= 1 ? c : ['step', ['line-progress'], c, x, 'rgba(0,0,0,0)'];
@@ -2097,6 +2123,7 @@ function buatPeta3D(ADEGAN, onGagal) {
       map.setLayoutProperty('b-' + nama, 'visibility', 'visible'); map.setPaintProperty('b-' + nama, 'raster-opacity', 1);
       if (lama) { map.setPaintProperty('b-' + lama, 'raster-opacity', 0); setTimeout(() => { if (baseAktif !== lama) map.setLayoutProperty('b-' + lama, 'visibility', 'none'); }, 1000); }
     }
+    map.setLayoutProperty('bangunan', 'visibility', medan ? 'none' : 'visible');   // tidak digambar sama sekali saat bab bukit
     map.setPaintProperty('bangunan', 'fill-extrusion-opacity', medan ? 0 : nama === 'satelit' ? .55 : .85);   // bab bukit: gedung disembunyikan agar bentuk bukit terlihat
     map.setLayoutProperty('bayang-bukit', 'visibility', medan ? 'visible' : 'none');
   }
@@ -2128,17 +2155,19 @@ function buatPeta3D(ADEGAN, onGagal) {
   }
 
   function isi(a, tok) {
+    ['titik', 'menara', 'zona'].forEach(src => map.removeFeatureState({ source: src })); skalaLalu.clear();
+    lapisIsi = new Set([(a.titik || []).length && 'titik', a.menara && 'menara', a.zona && 'zona', a.panas && 'panas'].filter(Boolean));
     // jarak ke tengah layar (0..1) menentukan urutan tumbuh: dari tengah ke tepi
     const tengah = map.project(map.getCenter()), maks = Math.hypot(map.getCanvas().clientWidth, map.getCanvas().clientHeight) / 2 || 1;
     const dist = (xy) => Math.min(1, map.project(xy).dist(tengah) / maks);
-    map.getSource('titik').setData({ type: 'FeatureCollection', features: (a.titik || []).map(o => ({ type: 'Feature', geometry: { type: 'Point', coordinates: XY(o.p) }, properties: { c: o.c, r: o.r, o: o.o, d: dist(XY(o.p)) } })) });
+    setIsi('titik', { type: 'FeatureCollection', features: (a.titik || []).map(o => ({ type: 'Feature', geometry: { type: 'Point', coordinates: XY(o.p) }, properties: { id: o.p.id, c: o.c, r: o.r, o: o.o, d: dist(XY(o.p)) } })) });
     map.getSource('panas').setData(a.panas ? { type: 'FeatureCollection', features: KOSP().map(p => ({ type: 'Feature', geometry: { type: 'Point', coordinates: XY(p) }, properties: {} })) } : KOSONG);
     // menara harga: kotak ±11 m, tinggi 100 m per Rp1 juta
     const kotak = ([x, y], s) => { const dx = s / (111320 * Math.cos(y * Math.PI / 180)), dy = s / 110540; return [[[x - dx, y - dy], [x + dx, y - dy], [x + dx, y + dy], [x - dx, y + dy], [x - dx, y - dy]]]; };
-    map.getSource('menara').setData(a.menara ? { type: 'FeatureCollection', features: KOSP().filter(adaHarga).map(p => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: kotak(XY(p), 11) }, properties: { c: kat(p.harga_bulan).warna, h: p.harga_bulan / 10000, d: dist(XY(p)) } })) } : KOSONG);
+    setIsi('menara', a.menara ? { type: 'FeatureCollection', features: KOSP().filter(adaHarga).map(p => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: kotak(XY(p), 11) }, properties: { id: p.id, c: kat(p.harga_bulan).warna, h: p.harga_bulan / 10000, d: dist(XY(p)) } })) } : KOSONG);
     // zona jalan kaki: 15 menit paling bawah & lebar, 5 menit paling tinggi — seperti kue bertingkat
     const lapis = { 15: { h: 14, warna: '#93B4F5', tunda: 0 }, 10: { h: 30, warna: '#5B8DEF', tunda: .25 }, 5: { h: 48, warna: '#2563EB', tunda: .5 } };
-    map.getSource('zona').setData(a.zona ? { type: 'FeatureCollection', features: ZONA.filter(z => z.properties.fakultas === a.zona).map(z => ({ ...z, properties: { ...z.properties, h: lapis[z.properties.menit].h, dasar: 0, warna: lapis[z.properties.menit].warna, tunda: lapis[z.properties.menit].tunda } })) } : KOSONG);
+    setIsi('zona', a.zona ? { type: 'FeatureCollection', features: ZONA.filter(z => z.properties.fakultas === a.zona).map(z => ({ ...z, properties: { ...z.properties, h: lapis[z.properties.menit].h, dasar: 0, warna: lapis[z.properties.menit].warna, tunda: lapis[z.properties.menit].tunda } })) } : KOSONG);
     const rute = a.rute || [];
     [0, 1].forEach(n => {
       const r = rute[n], pts = r && (RUTE[r.p.id] || {})[r.fak];
@@ -2148,12 +2177,14 @@ function buatPeta3D(ADEGAN, onGagal) {
     // label fakultas & pin peringkat (penanda HTML)
     (a.label || []).forEach((l, j) => {
       const el = document.createElement('div'); el.className = 'ml-lbl'; el.style.setProperty('--tunda', (300 + j * 40) + 'ms');
-      el.innerHTML = `<span class="fak-label ${l.kuat ? 'aktif' : ''}">${esc(l.k)}</span>`;
+      el.innerHTML = `<button type="button" class="fak-label ${l.kuat ? 'aktif' : ''}" title="${esc(fakNama(l.k))}">${esc(l.k)}</button>`;
+      el.firstChild.onclick = (e) => { e.stopPropagation(); popupFak(l.k); };
       penanda.push(new gl.Marker({ element: el }).setLngLat(fakXY(l.k)).addTo(map));
     });
     (a.pin || []).forEach((p, j) => {
       const el = document.createElement('div'); el.className = 'ml-lbl ml-pin'; el.style.setProperty('--tunda', (700 + j * 160) + 'ms');
-      el.innerHTML = `<span class="pin-rank ${j ? '' : 'satu'}">${j + 1}</span>`;
+      el.innerHTML = `<button type="button" class="pin-rank ${j ? '' : 'satu'}" aria-label="Peringkat ${j + 1}: ${esc(p.nama)}">${j + 1}</button>`;
+      el.firstChild.onclick = (e) => { e.stopPropagation(); popupKos(p.id); };
       penanda.push(new gl.Marker({ element: el }).setLngLat(XY(p)).addTo(map));
     });
     // kartu foto kos berdiri di atas lokasinya
@@ -2169,6 +2200,35 @@ function buatPeta3D(ADEGAN, onGagal) {
     if (a.putar) mulaiPutar(tok);
   }
 
+  // ---- klik peta: titik kos, menara harga, pin peringkat, label fakultas ----
+  let popup = null;
+  const tutupPopup = () => { if (popup) { popup.remove(); popup = null; } };
+  const bukaPopup = (xy, html) => {
+    tutupPopup(); putarJalan = false;
+    popup = new gl.Popup({ offset: 14, maxWidth: '270px', className: 'ml-popup', focusAfterOpen: false }).setLngLat(xy).setHTML(html).addTo(map);
+    const el = popup.getElement();
+    // geser peta sedikit bila jendela info terpotong tepi peta (penting di layar HP)
+    requestAnimationFrame(() => {
+      const r = el.getBoundingClientRect(), k = map.getContainer().getBoundingClientRect(), j = 12;
+      const dy = r.bottom > k.bottom - j ? r.bottom - k.bottom + j : r.top < k.top + j ? r.top - k.top - j : 0;
+      const dx = r.right > k.right - j ? r.right - k.right + j : r.left < k.left + j ? r.left - k.left - j : 0;
+      if (dx || dy) map.panBy([dx, dy], { duration: DIAM() ? 0 : 450 });
+    });
+    el.querySelectorAll('[data-kos-peta]').forEach(b => b.onclick = () => bukaDiPeta(b.dataset.kosPeta));
+    el.querySelectorAll('[data-kos-foto]').forEach(b => b.onclick = () => { const q = P(b.dataset.kosFoto).properties; bukaFotoCerita(fotoKos(q, q.nama)); });
+  };
+  const popupKos = (id) => { const f = P(id); if (f) bukaPopup(f.geometry.coordinates, kartuKosCerita(f.properties)); };
+  ['titik', 'menara'].forEach(l => {
+    map.on('click', l, (e) => { const f = e.features && e.features[0]; if (f && f.properties.id) popupKos(f.properties.id); });
+    map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+  });
+  const popupFak = (kode) => {
+    const n15 = KOSP().filter(p => p.ke_fakultas[kode] && p.ke_fakultas[kode].jalan_menit <= 15).length;
+    bukaPopup(fakXY(kode), `<div class="mlp"><span class="mlp-eyebrow">${esc(kode)}</span><b>${esc(fakNama(kode))}</b><p>${n15} kos dalam 15 menit jalan kaki</p><div class="mlp-aksi"><button type="button" data-fak-peta="${esc(kode)}">Lihat kos terdekat</button></div></div>`);
+    const b = popup.getElement().querySelector('[data-fak-peta]'); if (b) b.onclick = () => { state.fakultas = kode; state.waktuMaks = 15; perluSinkronUI = true; location.hash = '#/peta'; };
+  };
+
   // penutup: kamera mengitari kampus pelan sampai pengguna menyentuh peta
   function mulaiPutar(tok) {
     if (DIAM()) return; putarJalan = true;
@@ -2182,7 +2242,7 @@ function buatPeta3D(ADEGAN, onGagal) {
     ukur();
     const a = ADEGAN[i]; if (!a) return;
     aktif = i; const tok = ++token; putarJalan = false;
-    stLegenda(a.legenda);
+    stLegenda(a.legenda); tutupPopup();
     bersihkan(tok);
     petaDasar(a.base, a.medan);
     aturMedan(a.medan || 0, tok);
@@ -2215,6 +2275,14 @@ const FOTO_KAMPUS = {
 const adaFoto = (p) => p && p.foto && p.foto.length;
 const fotoKos = (p, ket) => ({ src: p.foto[0].besar || p.foto[0].kecil, ket, kredit: 'Mamikos (pemilik iklan)', link: p.url_sumber, kos: p });
 
+function kartuKosCerita(p) {
+  const fk = fakTerdekat(p);
+  return `<div class="mlp">${adaFoto(p) ? `<button type="button" class="mlp-foto" data-kos-foto="${esc(p.id)}" aria-label="Perbesar foto"><img src="${esc(p.foto[0].kecil)}" alt="" referrerpolicy="no-referrer"></button>` : ''}
+    <span class="mlp-eyebrow">${esc(p.tipe || 'Kos')}${adaHarga(p) ? ` · <i style="background:${kat(p.harga_bulan).warna}"></i>${esc(kat(p.harga_bulan).nama)}` : ''}</span>
+    <b>${esc(p.nama)}</b>
+    <p>${adaHarga(p) ? `<strong>${rpPendek(p.harga_bulan)}</strong>/bulan` : 'Harga belum ada'}${ratingG(p) ? ` · ★ ${String(p.gmaps.rating).replace('.', ',')} (${p.gmaps.ulasan})` : ''}<br>${angka(fk[1].jalan_menit, 1)}′ jalan kaki ke ${esc(fk[0])}</p>
+    <div class="mlp-aksi"><button type="button" data-kos-peta="${esc(p.id)}">Buka detail di peta</button></div></div>`;
+}
 function fotoCerita(F) {
   const semua = KOSP().filter(adaFoto);
   const t0 = F.perFak[0].kode;

@@ -19,7 +19,7 @@ Data: **97 kos** (66 lengkap dari Mamikos + 31 dari direktori publik/Google Maps
 | **Panduan Maba** | 15 kartu panduan berbahasa sederhana, termasuk kamus istilah GIS |
 | **Metode & Tentang** | Metode analisis, sumber data, keterbatasan |
 
-Tombol **Mode Presentasi** (kanan atas) menjalankan tur otomatis 11 langkah untuk demo.
+Tombol **Mode Presentasi** (kanan atas, disembunyikan dulu: tekan **P**, ketuk logo 5x di HP, atau buka dengan `?presentasi`) menjalankan tur otomatis 15 langkah untuk demo.
 
 ## Fitur peta
 
