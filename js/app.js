@@ -696,6 +696,8 @@ const DATASET = [
   ['Kos tambahan (cek harga)', 'Direktori publik smg.lokanesia.com → titik Google Maps', 'Titik', '31', 'Hanya nama, alamat, koordinat. Harga & fasilitas belum ada; nomor telepon tidak diambil.', 'Diambil 15 Des 2026'],
   ['Jaringan jalan', 'OpenStreetMap (Overpass API)', 'Garis', '9.127 ruas', 'Dasar perhitungan rute (Dijkstra) dan zona jangkauan.', 'Diambil 15 Des 2026'],
   ['Foto kos (alamat URL)', 'Mamikos', 'Tautan gambar', '514', 'Foto tidak disalin; dimuat langsung dari sumber. Kos direktori memakai Street View Google.', 'Diambil 15 Des 2026'],
+  ['Foto kampus (alamat URL)', 'Wikimedia Commons (lisensi CC BY / CC BY-SA)', 'Tautan gambar', '8', 'Dipakai di halaman Cerita; nama pemotret & lisensi tertulis di bawah setiap foto. Foto tidak disalin.', 'Diambil 16 Des 2026'],
+  ['Bukit & gedung 3D (peta Cerita)', 'AWS Terrain Tiles (Mapzen) · OpenStreetMap via OpenFreeMap', 'Raster & poligon', '—', 'Hanya untuk tampilan 3D peta Cerita; tidak dipakai dalam perhitungan.', 'Dimuat langsung'],
   ['Gedung fakultas', 'OpenStreetMap + Nominatim', 'Titik', '13', 'FSM memakai "Gedung Dekanat FMIPA" (nama lama FSM) di OSM.', 'Diambil 15 Des 2026'],
   ['Fasilitas sekitar', 'OpenStreetMap (Overpass API)', 'Titik', '867', 'Makan, minimarket, laundry, kesehatan, ibadah, ATM, fotokopi, halte.', 'Diambil 15 Des 2026'],
   ['Ketinggian (DEM)', 'Copernicus GLO-90 via Open-Meteo', 'Raster (grid 60×60)', '3.600 sel', 'Resolusi 90 m; dipakai untuk tanjakan rute & fungsi Tobler.', 'Diambil 15 Des 2026'],
@@ -2007,7 +2009,7 @@ function adeganCerita(F) {
     { base: 'jalan', kamera: { batas: semua.map(XY), pitch: 42, bearing: -14, mundur: -.4 },
       titik: semua.map(p => ({ p, c: '#64748B', r: 4.5, o: .75 })), label: semuaFak.map(k => ({ k, kuat: true })),
       legenda: '<span class="dot" style="background:#64748B"></span>Kos &nbsp; <span class="fak-label mini">FT</span> Fakultas' },
-    { base: 'topo', medan: 2.4, kamera: { batas: [XY(F.datar.p), XY(F.tanjak.p), fakXY('FT')], pitch: 62, bearing: 38, mundur: -.35, turun: 1 },
+    { base: 'topo', medan: 2.4, kamera: { batas: [XY(F.datar.p), XY(F.tanjak.p), fakXY('FT')], pitch: 60, bearing: 38, mundur: .05, turun: 1 },
       rute: [{ p: F.datar.p, fak: 'FT', c: '#16A34A' }, { p: F.tanjak.p, fak: 'FT', c: '#DC2626' }],
       titik: [{ p: F.datar.p, c: '#16A34A', r: 8, o: .95 }, { p: F.tanjak.p, c: '#DC2626', r: 8, o: .95 }], label: [{ k: 'FT', kuat: true }],
       legenda: '<span class="sw" style="background:#16A34A"></span>Rute lebih datar &nbsp; <span class="sw" style="background:#DC2626"></span>Rute lebih menanjak' },
@@ -2015,7 +2017,7 @@ function adeganCerita(F) {
       label: top.map(t => ({ k: t.kode, kuat: true })), legenda: '<span class="grad"></span> jarang → rapat' },
     { base: 'abu', menara: true, kamera: { pusat: [110.4392, -7.0538], zoom: 14.75, pitch: 60, bearing: 28 },
       titik: semua.map(p => ({ p, c: kat(p.harga_bulan).warna, r: 5.5, o: .95 })), label: semuaFak.map(k => ({ k })), legenda: legKat },
-    { base: 'jalan', zona: 'FK', kamera: { pusat: fakXY('FK'), zoom: 15.2, pitch: 56, bearing: -32 },
+    { base: 'jalan', zona: 'FK', kamera: { batas: [fakXY('FK'), ...(F.murahFK ? [XY(F.murahFK)] : [])], pitch: 56, bearing: -32, mundur: .45 },
       titik: semua.map(p => { const murah = adaHarga(p) && ['hemat', 'menengah'].includes(kat(p.harga_bulan).id); return murah ? { p, c: kat(p.harga_bulan).warna, r: 6.5, o: .95 } : { p, c: '#94A3B8', r: 4, o: .55 }; }),
       rute: F.murahFK ? [{ p: F.murahFK, fak: 'FK', c: '#0F172A' }] : [], label: [{ k: 'FK', kuat: true }],
       legenda: '<span class="sw" style="background:#2563EB;opacity:.5"></span>5/10/15 menit &nbsp; <span class="dot" style="background:#0E9F6E"></span>Hemat/Menengah &nbsp; <span class="dot" style="background:#94A3B8"></span>Lainnya' },
@@ -2095,7 +2097,7 @@ function buatPeta3D(ADEGAN, onGagal) {
       map.setLayoutProperty('b-' + nama, 'visibility', 'visible'); map.setPaintProperty('b-' + nama, 'raster-opacity', 1);
       if (lama) { map.setPaintProperty('b-' + lama, 'raster-opacity', 0); setTimeout(() => { if (baseAktif !== lama) map.setLayoutProperty('b-' + lama, 'visibility', 'none'); }, 1000); }
     }
-    map.setPaintProperty('bangunan', 'fill-extrusion-opacity', nama === 'satelit' ? .55 : nama === 'topo' ? .5 : .85);
+    map.setPaintProperty('bangunan', 'fill-extrusion-opacity', medan ? 0 : nama === 'satelit' ? .55 : .85);   // bab bukit: gedung disembunyikan agar bentuk bukit terlihat
     map.setLayoutProperty('bayang-bukit', 'visibility', medan ? 'visible' : 'none');
   }
   // bukit timbul pelan-pelan (dan rata kembali saat bab lain)
@@ -2113,7 +2115,7 @@ function buatPeta3D(ADEGAN, onGagal) {
       const cam = map.cameraForBounds(b, { padding: { top: 70, bottom: 80, left: 50, right: 50 }, bearing: c.bearing, maxZoom: 16.5 });
       pusat = cam.center; zoom = cam.zoom - (c.mundur || 0);
     } else { pusat = c.pusat; zoom = c.zoom; }
-    const opsi = { center: pusat, zoom, pitch: c.pitch, bearing: c.bearing, offset: [0, c.turun ? Math.round(map.getCanvas().clientHeight * .12) : 0] };
+    const opsi = { center: pusat, zoom, pitch: c.pitch, bearing: c.bearing, offset: [0, c.turun ? Math.round(map.getCanvas().clientHeight * .2) : 0] };
     if (DIAM()) map.jumpTo(opsi); else map.flyTo({ ...opsi, duration: 2600, curve: 1.5, essential: true, easing: halusIO });
   }
 
@@ -2154,6 +2156,13 @@ function buatPeta3D(ADEGAN, onGagal) {
       el.innerHTML = `<span class="pin-rank ${j ? '' : 'satu'}">${j + 1}</span>`;
       penanda.push(new gl.Marker({ element: el }).setLngLat(XY(p)).addTo(map));
     });
+    // kartu foto kos berdiri di atas lokasinya
+    (a.fotoPeta || []).forEach((f, j) => {
+      const el = document.createElement('div'); el.className = 'ml-foto'; el.style.setProperty('--tunda', (900 + j * 220) + 'ms');
+      el.innerHTML = `<button type="button" class="ml-foto-kartu" aria-label="Lihat foto ${esc(f.p.nama)}"><img src="${esc(f.src)}" alt="" referrerpolicy="no-referrer"><span>${esc(f.label)}</span></button><i></i>`;
+      el.querySelector('button').onclick = () => bukaFotoCerita(f.item);
+      penanda.push(new gl.Marker({ element: el, anchor: 'bottom' }).setLngLat(XY(f.p)).addTo(map));
+    });
     if (DIAM()) { tumbuh(1.6); rute.forEach((r, n) => gambarRute(n, r.c, 1)); return; }
     tween(1700, (x) => tumbuh(x * 1.6), tok);
     rute.forEach((r, n) => setTimeout(() => tok === token && tween(1700, (x) => gambarRute(n, r.c, halusIO(x)), tok), 350 + n * 450));
@@ -2189,11 +2198,77 @@ function buatPeta3D(ADEGAN, onGagal) {
   return { ke, map };
 }
 
+// ---- foto per bab cerita ----
+// Foto kos: dari halaman publik Mamikos (pemilik iklan). Foto kampus: Wikimedia Commons, berlisensi CC BY / CC BY-SA.
+// Semua dimuat langsung dari sumbernya (tidak disalin), lengkap dengan nama pemotret & lisensi.
+const WMC = 'https://commons.wikimedia.org/wiki/File:';
+const FOTO_KAMPUS = {
+  diponegoro: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4a/Patung_Pangeran_Diponegoro.jpg/960px-Patung_Pangeran_Diponegoro.jpg', ket: 'Patung Pangeran Diponegoro di depan Widya Puraya', kredit: 'Jihanputriazz · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Patung_Pangeran_Diponegoro.jpg' },
+  masjid: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Masjid_kampus_universitas_diponegoro.jpg/960px-Masjid_kampus_universitas_diponegoro.jpg', ket: 'Masjid Kampus Undip Tembalang', kredit: 'Nitecloud14 · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Masjid_kampus_universitas_diponegoro.jpg' },
+  manajemen: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/Gedung_Manajemen_UNDIP.jpg/960px-Gedung_Manajemen_UNDIP.jpg', ket: 'Gedung Manajemen Undip', kredit: 'Fainerezk · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Gedung_Manajemen_UNDIP.jpg' },
+  canyon: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/7/76/Brown_Canyon_1.jpg/960px-Brown_Canyon_1.jpg', ket: 'Brown Canyon, perbukitan di Kecamatan Tembalang', kredit: 'Raynald Santika · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Brown_Canyon_1.jpg' },
+  fk: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8f/Fakultas_Kedokteran_Universitas_Diponegoro.jpg/960px-Fakultas_Kedokteran_Universitas_Diponegoro.jpg', ket: 'Fakultas Kedokteran Undip', kredit: 'Masard · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Fakultas_Kedokteran_Universitas_Diponegoro.jpg' },
+  fib: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Halaman_FIB_UNDIP_-_panoramio.jpg/960px-Halaman_FIB_UNDIP_-_panoramio.jpg', ket: 'Halaman Fakultas Ilmu Budaya Undip', kredit: 'wowo_s · CC BY 3.0 · Wikimedia Commons', link: WMC + 'Halaman_FIB_UNDIP_-_panoramio.jpg' },
+  sungai: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6d/Aliran_Sungai_UNDIP.jpg/960px-Aliran_Sungai_UNDIP.jpg', ket: 'Aliran sungai di dalam kampus Undip', kredit: 'Usnyus · CC BY 4.0 · Wikimedia Commons', link: WMC + 'Aliran_Sungai_UNDIP.jpg' },
+  halte: { src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c6/Halte_RSND_Semarang.jpg/960px-Halte_RSND_Semarang.jpg', ket: 'Halte RSND, ujung koridor 6 Trans Semarang', kredit: 'Yesaya David Liem · CC BY-SA 4.0 · Wikimedia Commons', link: WMC + 'Halte_RSND_Semarang.jpg' },
+};
+const adaFoto = (p) => p && p.foto && p.foto.length;
+const fotoKos = (p, ket) => ({ src: p.foto[0].besar || p.foto[0].kecil, ket, kredit: 'Mamikos (pemilik iklan)', link: p.url_sumber, kos: p });
+
+function fotoCerita(F) {
+  const semua = KOSP().filter(adaFoto);
+  const t0 = F.perFak[0].kode;
+  const rapat = semua.filter(p => p.ke_fakultas[t0].jalan_menit <= 10).sort((a, b) => a.ke_fakultas[t0].jalan_menit - b.ke_fakultas[t0].jalan_menit).slice(0, 3);
+  const dekat = semua.filter(p => adaHarga(p) && fakTerdekat(p)[1].jalan_menit <= 15).sort((a, b) => a.harga_bulan - b.harga_bulan);
+  const murah = dekat[0], mahal = dekat[dekat.length - 1];
+  const ketHarga = (p) => `${kat(p.harga_bulan).nama} · ${rpPendek(p.harga_bulan)}/bulan · ${angka(fakTerdekat(p)[1].jalan_menit)}′ ke ${fakTerdekat(p)[0]}`;
+  const topF = F.topRating.filter(adaFoto).slice(0, 3);
+  const galeri = [
+    [FOTO_KAMPUS.diponegoro, FOTO_KAMPUS.masjid, FOTO_KAMPUS.manajemen],
+    [FOTO_KAMPUS.canyon, ...[[F.datar.p, 'Rute lebih datar'], [F.tanjak.p, 'Rute lebih menanjak']].filter(([p]) => adaFoto(p)).map(([p, t]) => fotoKos(p, `${t} · ${p.nama}`))],
+    rapat.map(p => fotoKos(p, `${angka(p.ke_fakultas[t0].jalan_menit)}′ ke ${t0} · ${p.nama}`)),
+    [murah, mahal].filter(Boolean).map(p => fotoKos(p, `${p.nama} · ${ketHarga(p)}`)),
+    [FOTO_KAMPUS.fk, ...(adaFoto(F.murahFK) ? [fotoKos(F.murahFK, `${F.murahFK.nama} · ${rpPendek(F.murahFK.harga_bulan)}/bulan · ${angka(F.murahFK.ke_fakultas.FK.jalan_menit, 1)}′ ke FK`)] : [])],
+    topF.map(p => fotoKos(p, `#${F.topRating.indexOf(p) + 1} ${p.nama} · ★ ${String(p.gmaps.rating).replace('.', ',')}`)),
+    [FOTO_KAMPUS.fib, FOTO_KAMPUS.sungai, FOTO_KAMPUS.halte],
+  ];
+  // kartu foto yang berdiri di atas peta 3D, tepat di lokasi kosnya
+  const kartu = (p, label) => adaFoto(p) ? [{ p, label, src: p.foto[0].kecil, item: fotoKos(p, `${label} · ${p.nama}`) }] : [];
+  const peta = [[],
+    [...kartu(F.datar.p, 'Lebih datar'), ...kartu(F.tanjak.p, 'Lebih menanjak')],
+    [],
+    [...(murah ? kartu(murah, rpPendek(murah.harga_bulan)) : []), ...(mahal ? kartu(mahal, rpPendek(mahal.harga_bulan)) : [])],
+    kartu(F.murahFK, rpPendek(F.murahFK ? F.murahFK.harga_bulan : 0)),
+    topF.length ? kartu(F.topRating[0], '★ ' + String(F.topRating[0].gmaps.rating).replace('.', ',')) : [],
+    []];
+  return { galeri, peta };
+}
+const galeriHTML = (daftar, bab) => !daftar || !daftar.length ? '' :
+  `<div class="st-galeri n${daftar.length}">${daftar.map((f, j) => `<figure><button type="button" class="st-foto" data-bab="${bab}" data-j="${j}" aria-label="Perbesar foto: ${esc(f.ket)}"><img src="${esc(f.src)}" alt="${esc(f.ket)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"></button><figcaption>${esc(f.ket)}<small>Foto: ${esc(f.kredit)}</small></figcaption></figure>`).join('')}</div>`;
+
+// lihat foto lebih besar, lengkap dengan sumbernya
+function bukaFotoCerita(f) {
+  let box = $('stLihat');
+  if (!box) {
+    box = document.createElement('div'); box.id = 'stLihat'; box.className = 'st-lihat'; box.hidden = true;
+    box.innerHTML = '<figure><img alt="" referrerpolicy="no-referrer"><figcaption></figcaption></figure><button type="button" class="st-lihat-tutup" aria-label="Tutup">×</button>';
+    document.body.appendChild(box);
+    const tutup = () => { box.classList.remove('buka'); setTimeout(() => { box.hidden = true; }, 250); };
+    box.addEventListener('click', (e) => { if (e.target === box || e.target.closest('.st-lihat-tutup')) tutup(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) tutup(); });
+  }
+  box.querySelector('img').src = f.src; box.querySelector('img').alt = f.ket;
+  box.querySelector('figcaption').innerHTML = `<b>${esc(f.ket)}</b><span>Foto: ${esc(f.kredit)} · <a href="${esc(f.link)}" target="_blank" rel="noopener">Lihat sumber ↗</a>${f.kos ? ` · <a href="#/peta" data-buka-kos="${esc(f.kos.id)}">Buka di peta</a>` : ''}</span>`;
+  const bk = box.querySelector('[data-buka-kos]'); if (bk) bk.onclick = (e) => { e.preventDefault(); box.hidden = true; box.classList.remove('buka'); bukaDiPeta(bk.dataset.bukaKos); };
+  box.hidden = false; requestAnimationFrame(() => box.classList.add('buka'));
+}
+
 let st3D = null;
 function buatCerita() {
-  const F = faktaCerita(), BAB = babCerita(F);
+  const F = faktaCerita(), BAB = babCerita(F), FOTO = fotoCerita(F);
   $('stMeta').innerHTML = [[F.nKos, 'kos dipetakan'], [F.nFak, 'tujuan kuliah'], [F.nRating, 'kos ber-rating'], [F.nFoto, 'kos berfoto']].map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('');
-  $('stBab').innerHTML = BAB.map((b, i) => `<section class="bab" data-i="${i}"><div class="bab-card"><span class="bab-no">${String(i + 1).padStart(2, '0')}</span><span class="eyebrow">${b.label}</span><h2>${b.judul}</h2>${b.teks}</div></section>`).join('');
+  $('stBab').innerHTML = BAB.map((b, i) => `<section class="bab" data-i="${i}"><div class="bab-card"><span class="bab-no">${String(i + 1).padStart(2, '0')}</span><span class="eyebrow">${b.label}</span><h2>${b.judul}</h2>${b.teks}${galeriHTML(FOTO.galeri[i], i)}</div></section>`).join('');
+  $$('#stBab .st-foto').forEach(b => b.onclick = () => bukaFotoCerita(FOTO.galeri[+b.dataset.bab][+b.dataset.j]));
   $('stProfil').innerHTML = pilihProfil(F).map(kartuProfil).join('');
   $$('#stProfil [data-lihat]').forEach(b => b.onclick = () => bukaDiPeta(b.dataset.lihat));
   $('stMulai').onclick = (e) => { e.preventDefault(); $('stBab').scrollIntoView({ behavior: 'smooth' }); };
@@ -2242,7 +2317,7 @@ function buatCerita() {
   if (bisaWebGL()) {
     $('stMap').classList.add('ml3d');
     muatMapLibre().then(() => {
-      try { st3D = buatPeta3D(adeganCerita(F), pakaiLeaflet); st3D.ke(Math.max(stBab, 0)); }
+      try { st3D = buatPeta3D(adeganCerita(F).map((a, i) => ({ ...a, fotoPeta: FOTO.peta[i] || [] })), pakaiLeaflet); st3D.ke(Math.max(stBab, 0)); }
       catch (e) { console.warn('Peta 3D tidak bisa dibuat, memakai peta 2D.', e); pakaiLeaflet(); }
     }).catch(pakaiLeaflet);
   } else leafletCerita();
