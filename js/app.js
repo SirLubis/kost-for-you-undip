@@ -663,7 +663,7 @@ function buatStrip() {
   $('stripIsi').innerHTML = pilih.map(({ p, d }) => {
     const k = kat(p.harga_bulan);
     return `<button type="button" class="strip-kartu" data-kos="${esc(p.id)}">
-      <span class="sk-foto"><img src="${esc(p.foto[0].kecil)}" alt="Foto ${esc(p.nama)}" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><em>${angka(d[1].jalan_menit)}′ ke ${esc(d[0])}</em></span>
+      <span class="sk-foto"><img src="${esc(p.foto[0].besar || p.foto[0].kecil)}" alt="Foto ${esc(p.nama)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><em>${angka(d[1].jalan_menit)}′ ke ${esc(d[0])}</em></span>
       <span class="sk-kat" style="--w:${k.warna}">${k.nama}</span>
       <b>${esc(p.nama)}</b>
       <small>${rpPendek(p.harga_bulan)}/bulan · ★ ${String(p.gmaps.rating).replace('.', ',')} (${p.gmaps.ulasan} ulasan)</small></button>`;
@@ -671,15 +671,24 @@ function buatStrip() {
   pasangIkon($('stripIsi'));
   $$('#stripIsi [data-kos]').forEach(b => b.onclick = () => bukaDiPeta(b.dataset.kos));
 }
+// kartu strip selalu muat utuh di layar: tinggi foto = sisa tinggi panggung setelah judul & teks kartu
+function ukurStrip() {
+  const sec = $('ovStrip'), rel = sec.querySelector('.strip-rel'), isi = $('stripIsi');
+  if (getComputedStyle(sec.querySelector('.strip-stage')).position !== 'sticky') { isi.style.removeProperty('--fotoH'); ukurStrip.k = ''; return; }
+  if (!rel.clientHeight) return;
+  const fh = Math.max(170, Math.min(rel.clientHeight - 92, 470, innerWidth * .3));
+  isi.style.setProperty('--fotoH', Math.round(fh) + 'px');
+  ukurStrip.k = innerWidth + 'x' + innerHeight;
+}
 function stripGulir() {
   const sec = $('ovStrip'), isi = $('stripIsi');
+  if (ukurStrip.k !== innerWidth + 'x' + innerHeight) ukurStrip();
   if (DIAM() || getComputedStyle(sec.querySelector('.strip-stage')).position !== 'sticky') { isi.style.transform = ''; return; }
   const p = kemajuan(sec), geser = Math.max(0, isi.scrollWidth - isi.parentElement.clientWidth);
   isi.style.transform = `translate3d(${(-geser * halus(p)).toFixed(1)}px,0,0)`;
   $('stripBar').style.transform = `scaleX(${p.toFixed(3)})`;
   const n = isi.querySelectorAll('[data-kos]').length;
   $('stripNo').textContent = String(1 + Math.round(p * (n - 1))).padStart(2, '0') + ' / ' + String(n).padStart(2, '0');
-  stripCondong();
 }
 
 const DATASET = [
@@ -1415,13 +1424,13 @@ function bukaBanding() {
    (Simple Additive Weighting) dengan normalisasi min–max
    ========================================================= */
 const KRITERIA = [
-  { id: 'waktu', nama: 'Dekat ke fakultas', warna: '#2563EB', jenis: 'cost', nilai: (p) => p.ke_fakultas[rk.fak].jalan_menit, tampil: (v) => angka(v, 1) + ' mnt jalan' },
-  { id: 'harga', nama: 'Harga murah', warna: '#0E9F6E', jenis: 'cost', nilai: (p) => p.harga_bulan, tampil: (v) => rpPendek(v) },
-  { id: 'datar', nama: 'Rute tidak menanjak', warna: '#D97706', jenis: 'cost', nilai: (p) => p.ke_fakultas[rk.fak].naik_m, tampil: (v) => '↑' + v + ' m' },
-  { id: 'fasilitas', nama: 'Banyak fasilitas sekitar', warna: '#7C3AED', jenis: 'benefit', nilai: (p) => totFas(p), tampil: (v) => v + ' fasilitas' },
-  { id: 'wajar', nama: 'Harga wajar vs sekitar', warna: '#DB2777', jenis: 'cost', nilai: (p) => p.harga_rasio, tampil: (v) => Math.round(v * 100) + '% median' },
+  { id: 'waktu', nama: 'Dekat ke fakultas', warna: '#3A6EA5', jenis: 'cost', nilai: (p) => p.ke_fakultas[rk.fak].jalan_menit, tampil: (v) => angka(v, 1) + ' mnt jalan' },
+  { id: 'harga', nama: 'Harga murah', warna: '#3F8A5F', jenis: 'cost', nilai: (p) => p.harga_bulan, tampil: (v) => rpPendek(v) },
+  { id: 'datar', nama: 'Rute tidak menanjak', warna: '#C7772E', jenis: 'cost', nilai: (p) => p.ke_fakultas[rk.fak].naik_m, tampil: (v) => '↑' + v + ' m' },
+  { id: 'fasilitas', nama: 'Banyak fasilitas sekitar', warna: '#7A6AA8', jenis: 'benefit', nilai: (p) => totFas(p), tampil: (v) => v + ' fasilitas' },
+  { id: 'wajar', nama: 'Harga wajar vs sekitar', warna: '#B5546A', jenis: 'cost', nilai: (p) => p.harga_rasio, tampil: (v) => Math.round(v * 100) + '% median' },
   // rating disesuaikan jumlah ulasan; kos tanpa rating dianggap rata-rata (4,5) supaya tidak dihukum karena belum diulas
-  { id: 'rating', nama: 'Rating penghuni bagus', warna: '#F59E0B', jenis: 'benefit', nilai: (p) => ratingG(p) ? skorRating(p) : 4.5, tampil: (v) => '★ ' + angka(v, 2) + ' (disesuaikan)' },
+  { id: 'rating', nama: 'Rating penghuni bagus', warna: '#D4A72C', jenis: 'benefit', nilai: (p) => ratingG(p) ? skorRating(p) : 4.5, tampil: (v) => '★ ' + angka(v, 2) + ' (disesuaikan)' },
 ];
 const PRESET = {
   seimbang: { bobot: { waktu: 3, harga: 3, datar: 2, fasilitas: 2, wajar: 2, rating: 2 }, budget: 1500000, wajib: [] },
@@ -1452,7 +1461,7 @@ function buatIdeal() {
   sel.innerHTML = FAKULTAS.map(f => f.properties).sort((a, b) => a.nama.localeCompare(b.nama)).map(p => `<option value="${esc(p.kode)}">${esc(p.nama)} (${esc(p.kode)})</option>`).join('');
   sel.onchange = () => { rk.fak = sel.value; gambarIdeal(true); };
   $('rkBobot').innerHTML = KRITERIA.map(k => `<label class="bobot-row"><span><span class="dot" style="background:${k.warna}"></span>${k.nama}</span>
-    <input type="range" min="0" max="5" step="1" data-b="${k.id}" style="accent-color:${k.warna}"><b data-bv="${k.id}"></b></label>`).join('');
+    <input type="range" min="0" max="5" step="1" data-b="${k.id}" style="--isi:${k.warna}"><b data-bv="${k.id}"></b></label>`).join('');
   $$('#rkBobot input').forEach(i => i.addEventListener('input', () => { rk.bobot[i.dataset.b] = +i.value; rk.preset = ''; sinkronIdeal(); gambarIdeal(); }));
   $('rkBudget').addEventListener('input', (e) => { rk.budget = +e.target.value; rk.preset = ''; sinkronIdeal(); gambarIdeal(); });
   $$('#rkTipe button').forEach(b => b.addEventListener('click', () => { rk.tipe = b.dataset.tipe; sinkronIdeal(); gambarIdeal(); }));
@@ -1478,6 +1487,7 @@ function sinkronIdeal() {
   $$('#rkWajib input').forEach(c => { c.checked = rk.wajib.has(c.value); });
   $$('#rkPreset button').forEach(b => b.classList.toggle('active', b.dataset.p === rk.preset));
   KRITERIA.forEach(k => { $$(`#rkBobot [data-b="${k.id}"]`)[0].value = rk.bobot[k.id]; $$(`#rkBobot [data-bv="${k.id}"]`)[0].textContent = ['tidak penting', 'sedikit', 'agak', 'penting', 'sangat', 'paling penting'][rk.bobot[k.id]]; });
+  $$('.ideal-form input[type=range]').forEach(r => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100).toFixed(1) + '%'));
 }
 
 function gambarIdeal(zoom) {
@@ -1504,13 +1514,13 @@ function gambarIdeal(zoom) {
 
   // daftar peringkat
   if (!top.length) { $('rkList').innerHTML = '<div class="empty">Tidak ada kos yang cocok.<br>Naikkan budget, ganti tipe, atau kurangi fasilitas wajib.</div>'; return; }
-  $('rkList').innerHTML = `<div class="rk-head"><h3>5 kos paling cocok untukmu</h3><button type="button" class="btn btn-sm btn-primary" id="rkBanding" ${top.length < 2 ? 'disabled' : ''}>${ico('compare')}Bandingkan 3 teratas</button></div>` +
+  $('rkList').innerHTML = `<div class="rk-head"><h3>5 kos paling cocok untukmu</h3><button type="button" class="btn btn-sm btn-tinta" id="rkBanding" ${top.length < 2 ? 'disabled' : ''}>${ico('compare')}Bandingkan 3 teratas</button></div>` +
     top.map((h, i) => { const p = h.p, k = kat(p.harga_bulan), j = p.ke_fakultas[rk.fak], t = labelTanjakan(j.naik_m);
       return `<div class="rk-card ${i === 0 ? 'juara' : ''}" id="rk-${p.id}">
-        <div class="rk-rank">${i + 1}</div>
+        <div class="rk-rank">${String(i + 1).padStart(2, '0')}</div>
         <div class="rk-foto">${thumbKos(p)}</div>
         <div class="rk-main">
-          <div class="rk-top"><b>${esc(p.nama)}</b><span class="rk-skor">${Math.round(h.skor)}<small>/100</small></span></div>
+          <div class="rk-top"><b>${esc(p.nama)}${i === 0 ? '<span class="rk-tag">Paling cocok</span>' : ''}</b><span class="rk-skor">${Math.round(h.skor)}<small>/100</small></span></div>
           <div class="kos-meta"><span class="kat" style="color:${k.warna}">● ${k.nama}</span><span>${rupiah(p.harga_bulan)}</span><span>${esc(p.tipe)}</span><span>${angka(j.jalan_menit, 1)} mnt jalan</span><span>${t.teks} (↑${j.naik_m} m)</span><span>${totFas(p)} fasilitas 400 m</span></div>
           <div class="rk-bar">${h.bagian.filter(b => b.sumbang > .3).map(b => `<span style="width:${b.sumbang}%;background:${b.k.warna}" title="${b.k.nama}: +${angka(b.sumbang, 1)} poin (${b.k.tampil(b.v)})"></span>`).join('')}</div>
           <div class="rk-legend">${h.bagian.map(b => `<span title="${b.k.nama}"><i style="background:${b.k.warna}"></i>${b.k.tampil(b.v)}</span>`).join('')}</div>
@@ -1787,25 +1797,84 @@ function faktaCerita() {
 }
 
 // ---- pembantu peta cerita ----
+// peta dasar berganti dengan memudar silang: yang baru muncul di atas yang lama, baru setelah itu yang lama dilepas
 function stBasemap(nama) {
   if (stBaseAktif === nama) return;
-  if (stBaseAktif) stMap.removeLayer(stBase[stBaseAktif]);
-  stBase[nama].addTo(stMap); stBaseAktif = nama;
+  const lama = stBaseAktif, baru = stBase[nama];
+  stBaseAktif = nama;
+  if (!lama || DIAM()) { if (lama) stMap.removeLayer(stBase[lama]); baru.setOpacity(1); if (!stMap.hasLayer(baru)) baru.addTo(stMap); return; }
+  baru.setOpacity(0); if (!stMap.hasLayer(baru)) baru.addTo(stMap); baru.bringToFront();
+  let jalan = false;
+  const tampil = () => {
+    if (jalan || stBaseAktif !== nama) return; jalan = true; baru.setOpacity(1);
+    setTimeout(() => { if (stBaseAktif !== lama && stMap.hasLayer(stBase[lama])) stMap.removeLayer(stBase[lama]); }, 850);
+  };
+  baru.once('load', tampil); setTimeout(tampil, 650);
 }
-const stTitik = (p, gaya = {}) => L.circleMarker(ll(p), { radius: 6, color: '#fff', weight: 1.5, fillColor: kat(p.harga_bulan).warna, fillOpacity: .95, ...gaya });
+// setiap bab menggambar isinya di lapisan (pane) sendiri, supaya isi lama bisa memudar keluar dan isi baru tumbuh masuk
+let stPane = 'stA', stToken = 0;
+function stPaneBaru() {
+  stPane = stPane === 'stA' ? 'stB' : 'stA';
+  const el = stMap.getPane(stPane) || stMap.createPane(stPane);
+  if (!stMap.getPane(stPane + 'L')) stMap.createPane(stPane + 'L', el).classList.add('st-label');
+  el.classList.add('st-isi');
+  el.classList.remove('st-keluar', 'st-masuk'); el.classList.add('st-tunggu');
+  return el;
+}
+const stTitik = (p, gaya = {}) => L.circleMarker(ll(p), { radius: 6, color: '#fff', weight: 1.5, fillColor: kat(p.harga_bulan).warna, fillOpacity: .95, pane: stPane, className: 'st-titik', ...gaya });
 function stLabelFak(kode, kuat) {
-  L.marker(fakLL(kode), { icon: L.divIcon({ className: '', html: `<span class="fak-label ${kuat ? 'aktif' : ''}">${kode}</span>`, iconSize: null }), interactive: false }).addTo(stLyr);
+  L.marker(fakLL(kode), { pane: stPane + 'L', icon: L.divIcon({ className: '', html: `<span class="fak-label ${kuat ? 'aktif' : ''}">${kode}</span>`, iconSize: null }), interactive: false }).addTo(stLyr);
 }
 function stRute(p, fak, warna) {
   const pts = (RUTE[p.id] || {})[fak]; if (!pts) return;
   const g = pts.map(t => [t[1], t[0]]);
-  L.polyline(g, { color: '#fff', weight: 9, opacity: .9 }).addTo(stLyr);
-  L.polyline(g, { color: warna, weight: 5, lineCap: 'round' }).addTo(stLyr);
+  L.polyline(g, { color: '#fff', weight: 9, opacity: .9, pane: stPane, className: 'st-rute' }).addTo(stLyr);
+  L.polyline(g, { color: warna, weight: 5, lineCap: 'round', pane: stPane, className: 'st-rute' }).addTo(stLyr);
 }
 function stZona(fak) {
   const isi = { 15: .10, 10: .16, 5: .26 };
   ZONA.filter(z => z.properties.fakultas === fak).sort((a, b) => b.properties.menit - a.properties.menit)
-    .forEach(z => L.geoJSON(z, { interactive: false, style: { color: '#2563EB', weight: 1, opacity: .5, fillColor: '#2563EB', fillOpacity: isi[z.properties.menit] } }).addTo(stLyr));
+    .forEach(z => L.geoJSON(z, { pane: stPane, interactive: false, style: { color: '#2563EB', weight: 1, opacity: .5, fillColor: '#2563EB', fillOpacity: isi[z.properties.menit], className: 'st-zona' } }).addTo(stLyr));
+}
+// isi bab baru tumbuh: titik muncul dari tengah peta ke luar, zona 15→10→5 menit menyusul, rute tergambar dari kos ke fakultas
+function stAnimasiMasuk() {
+  if (DIAM()) return;
+  const c = stMap.getSize().divideBy(2), maks = Math.hypot(c.x, c.y) || 1;
+  const jalan = (l) => {
+    if (l.eachLayer && !l._path) return l.eachLayer(jalan);
+    const el = l._path; if (!el) return;
+    if (l instanceof L.CircleMarker) {
+      el.style.animationDelay = Math.round(Math.min(1, stMap.latLngToContainerPoint(l.getLatLng()).distanceTo(c) / maks) * 850) + 'ms';
+    } else if (l.feature && l.feature.properties.menit) {
+      el.style.animationDelay = ((15 - l.feature.properties.menit) * 70) + 'ms';
+    } else if (l instanceof L.Polyline && !(l instanceof L.Polygon)) {
+      const len = el.getTotalLength(); if (!len) return;
+      el.style.strokeDasharray = len; el.style.strokeDashoffset = len; el.getBoundingClientRect();
+      el.style.transition = 'stroke-dashoffset 1.5s cubic-bezier(.45,0,.2,1) .35s'; el.style.strokeDashoffset = 0;
+      setTimeout(() => { el.style.strokeDasharray = el.style.strokeDashoffset = el.style.transition = ''; }, 2000);
+    }
+  };
+  stLyr.eachLayer(jalan);
+}
+function stGanti(gambar) {
+  const tok = ++stToken, gLama = stLyr, pLama = stLyr ? stMap.getPane(stPane) : null, diam = DIAM();
+  if (pLama) { pLama.classList.remove('st-masuk', 'st-tunggu'); pLama.classList.add('st-keluar'); }
+  $('stMap').classList.remove('st-heat-on');
+  if (gLama) setTimeout(() => stMap.removeLayer(gLama), diam ? 0 : 450);
+  const pBaru = stPaneBaru();
+  stLyr = L.layerGroup().addTo(stMap);
+  stMap.invalidateSize();
+  let sudah = false;
+  const masuk = () => {
+    if (sudah || tok !== stToken) return; sudah = true;
+    stAnimasiMasuk();
+    pBaru.classList.remove('st-tunggu'); pBaru.classList.add('st-masuk');
+    $('stMap').classList.add('st-heat-on');
+  };
+  gambar();
+  if (diam) return masuk();
+  stMap.once('moveend', () => setTimeout(masuk, 60));
+  setTimeout(masuk, 2300);
 }
 const stLegenda = (html) => { $('stLeg').innerHTML = html; $('stLeg').hidden = !html; };
 const warnaRating = (p) => !ratingG(p) ? '#CBD5E1' : p.gmaps.rating >= 4.5 ? '#F59E0B' : p.gmaps.rating >= 4 ? '#FCD34D' : '#DC2626';
@@ -1820,7 +1889,7 @@ function babCerita(F) {
         <p>Di sekitarnya kami memetakan ${n(F.nKos)} kos: ${F.nHarga} lengkap dengan harga dari Mamikos, sisanya titik dari direktori publik Google Maps.</p>
         <p class="st-tip">Karena itu, "dekat Undip" saja belum cukup. Yang penting: <b>dekat fakultasmu</b>.</p>`,
       peta: () => { stBasemap('jalan'); KOSP().forEach(p => stTitik(p, { radius: 4.5, fillColor: '#64748B', fillOpacity: .7 }).addTo(stLyr)); FAKULTAS.forEach(f => stLabelFak(f.properties.kode, true));
-        stMap.flyToBounds(L.latLngBounds(KOSP().map(ll)).pad(.05), { duration: 1.2 }); stLegenda('<span class="dot" style="background:#64748B"></span>Kos &nbsp; <span class="fak-label mini">FT</span> Fakultas'); } },
+        stMap.flyToBounds(L.latLngBounds(KOSP().map(ll)).pad(.05), { duration: 1.7, easeLinearity: .18 }); stLegenda('<span class="dot" style="background:#64748B"></span>Kos &nbsp; <span class="fak-label mini">FT</span> Fakultas'); } },
     { label: 'Bab 2', judul: 'Tembalang itu berbukit',
       teks: `<p>Titik-titik jalan di sekitar kos ada di ketinggian ${n(F.elMin + '–' + F.elMax + ' m')} di atas permukaan laut. Bedanya sekitar ${n((F.elMax - F.elMin) + ' m')}, kira-kira setinggi gedung ${Math.round((F.elMax - F.elMin) / 3.5)} lantai.</p>
         <p>Lihat dua rute ke Fakultas Teknik di peta. Jaraknya mirip, tetapi:</p>
@@ -1829,21 +1898,21 @@ function babCerita(F) {
         <p class="st-tip">Waktu jalan kaki dihitung dengan <b>fungsi Tobler</b>, jadi rute menanjak otomatis lebih lama.</p>`,
       peta: () => { stBasemap('topo'); stLabelFak('FT', true); stRute(F.datar.p, 'FT', '#16A34A'); stRute(F.tanjak.p, 'FT', '#DC2626');
         stTitik(F.datar.p, { radius: 8, fillColor: '#16A34A' }).addTo(stLyr); stTitik(F.tanjak.p, { radius: 8, fillColor: '#DC2626' }).addTo(stLyr);
-        stMap.flyToBounds(L.latLngBounds([ll(F.datar.p), ll(F.tanjak.p), fakLL('FT')]).pad(.25), { duration: 1.2 });
+        stMap.flyToBounds(L.latLngBounds([ll(F.datar.p), ll(F.tanjak.p), fakLL('FT')]).pad(.25), { duration: 1.7, easeLinearity: .18 });
         stLegenda('<span class="sw" style="background:#16A34A"></span>Rute lebih datar &nbsp; <span class="sw" style="background:#DC2626"></span>Rute lebih menanjak'); } },
     { label: 'Bab 3', judul: 'Di mana kos paling banyak?',
       teks: `<p>Warna merah di peta adalah daerah dengan kos paling rapat. Jika dihitung per fakultas, inilah yang punya pilihan kos terbanyak dalam ≤10 menit jalan kaki:</p>
         <div class="st-bars">${top.map(t => `<div><span>${t.kode}</span><i style="width:${(t.n / maxN * 100).toFixed(0)}%"></i><b>${t.n}</b></div>`).join('')}</div>
         <p class="st-tip">Kuliah di ${fakNama(top[0].kode)}? Pilihanmu paling banyak.</p>`,
       peta: () => { stBasemap('abu'); if (L.heatLayer) L.heatLayer(KOSP().map(p => [...ll(p), 1]), { radius: 32, blur: 24, maxZoom: 16, minOpacity: .35, gradient: { .2: '#93C5FD', .45: '#2563EB', .7: '#D97706', 1: '#DC2626' } }).addTo(stLyr);
-        top.forEach(t => stLabelFak(t.kode, true)); stMap.flyTo([-7.0535, 110.4395], 15, { duration: 1.2 });
+        top.forEach(t => stLabelFak(t.kode, true)); stMap.flyTo([-7.0535, 110.4395], 15, { duration: 1.7, easeLinearity: .18 });
         stLegenda('<span class="grad"></span> jarang → rapat'); } },
     { label: 'Bab 4', judul: 'Dekat kampus, pasti mahal?',
       teks: `<p>Ternyata belum tentu. Median harga kos yang ≤15 menit jalan kaki dari fakultas terdekat adalah ${n(rpPendek(F.medDekat))} (${F.nDekat} kos), sedangkan yang lebih jauh ${n(rpPendek(F.medJauh))} (${F.nJauh} kos).</p>
         <p>${Math.abs(pct(F.medDekat, F.medJauh)) < 8 ? 'Selisihnya kecil. Jarak bukan penentu utama harga.' : F.medDekat > F.medJauh ? `Kos dekat kampus rata-rata ${pct(F.medDekat, F.medJauh)}% lebih mahal, tetapi tetap ada yang murah.` : `Malah kos dekat kampus rata-rata ${-pct(F.medDekat, F.medJauh)}% lebih murah.`}</p>
         <p class="st-tip">Titik di peta diwarnai menurut kategori harga. Yang hijau tersebar di mana-mana.</p>`,
       peta: () => { stBasemap('abu'); KOSP().forEach(p => stTitik(p).addTo(stLyr)); FAKULTAS.forEach(f => stLabelFak(f.properties.kode));
-        stMap.flyToBounds(L.latLngBounds(KOSP().map(ll)).pad(.03), { duration: 1.2 });
+        stMap.flyToBounds(L.latLngBounds(KOSP().map(ll)).pad(.03), { duration: 1.7, easeLinearity: .18 });
         stLegenda(KAT_SEMUA.map(k => `<span class="dot" style="background:${k.warna}"></span>${k.nama}`).join(' &nbsp; ')); } },
     { label: 'Bab 5', judul: 'Kisah maba Kedokteran',
       teks: `<p>Area biru adalah tempat yang bisa dicapai 5, 10, dan 15 menit jalan kaki dari Fakultas Kedokteran.</p>
@@ -1853,7 +1922,7 @@ function babCerita(F) {
       peta: () => { stBasemap('jalan'); stZona('FK'); stLabelFak('FK', true);
         KOSP().forEach(p => { const murah = adaHarga(p) && ['hemat', 'menengah'].includes(kat(p.harga_bulan).id); stTitik(p, murah ? { radius: 6.5 } : { radius: 4, fillColor: '#94A3B8', fillOpacity: .5 }).addTo(stLyr); });
         if (F.murahFK) { stRute(F.murahFK, 'FK', '#0F172A'); }
-        stMap.flyTo(fakLL('FK'), 15.4, { duration: 1.2 });
+        stMap.flyTo(fakLL('FK'), 15.4, { duration: 1.7, easeLinearity: .18 });
         stLegenda('<span class="sw" style="background:#2563EB;opacity:.5"></span>5/10/15 menit &nbsp; <span class="dot" style="background:#0E9F6E"></span>Hemat/Menengah &nbsp; <span class="dot" style="background:#94A3B8"></span>Lainnya'); } },
     { label: 'Bab 6', judul: 'Apa kata penghuni?',
       teks: `<p>${n(F.nRating)} kos punya rating di Google Maps. Nilai tengahnya ${n('★ ' + String(F.medRating).replace('.', ','))}.</p>
@@ -1862,14 +1931,14 @@ function babCerita(F) {
         <ol class="st-rank">${F.topRating.map(p => `<li><b>${esc(p.nama)}</b> <span class="rate-chip">★ ${String(p.gmaps.rating).replace('.', ',')} <small>(${p.gmaps.ulasan})</small></span></li>`).join('')}</ol>
         <p class="st-tip">Rating ★5 dari 1 ulasan belum bisa dipercaya penuh. Karena itu urutannya memakai rata-rata yang disesuaikan.</p>`,
       peta: () => { stBasemap('abu'); KOSP().forEach(p => stTitik(p, { fillColor: warnaRating(p), radius: ratingG(p) ? 6 : 4 }).addTo(stLyr));
-        F.topRating.forEach((p, i) => L.marker(ll(p), { icon: L.divIcon({ className: '', html: `<span class="pin-rank ${i ? '' : 'satu'}">${i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(stLyr));
-        stMap.flyToBounds(L.latLngBounds(F.topRating.map(ll)).pad(.35), { duration: 1.2 });
+        F.topRating.forEach((p, i) => L.marker(ll(p), { pane: stPane + 'L', icon: L.divIcon({ className: '', html: `<span class="pin-rank ${i ? '' : 'satu'}">${i + 1}</span>`, iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(stLyr));
+        stMap.flyToBounds(L.latLngBounds(F.topRating.map(ll)).pad(.35), { duration: 1.7, easeLinearity: .18 });
         stLegenda('<span class="dot" style="background:#F59E0B"></span>★4,5+ &nbsp; <span class="dot" style="background:#FCD34D"></span>★4–4,4 &nbsp; <span class="dot" style="background:#DC2626"></span>&lt;★4 &nbsp; <span class="dot" style="background:#CBD5E1"></span>belum ada'); } },
     { label: 'Penutup', judul: 'Sekarang giliranmu',
       teks: `<p>Jarak, tanjakan, harga, dan rating saling berkaitan. Tidak ada kos yang sempurna, tetapi kamu bisa memilih yang paling cocok dengan prioritasmu.</p>
         <div class="row gap wrap-row"><a class="btn btn-primary" href="#/ideal">Cari Kos Ideal →</a><a class="btn" href="#/peta">Buka Peta Interaktif</a></div>`,
       peta: () => { stBasemap('satelit'); KOSP().forEach(p => stTitik(p, { radius: 4.5 }).addTo(stLyr)); FAKULTAS.forEach(f => stLabelFak(f.properties.kode));
-        stMap.flyTo([-7.0525, 110.4395], 15, { duration: 1.4 }); stLegenda(''); } },
+        stMap.flyTo([-7.0525, 110.4395], 15, { duration: 1.9, easeLinearity: .18 }); stLegenda(''); } },
   ];
 }
 
@@ -1928,13 +1997,16 @@ function buatCerita() {
     topo: L.tileLayer(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, maxNativeZoom: 18, attribution: 'Peta dasar © Esri' }),
     satelit: L.tileLayer(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: 'Citra © Esri, Maxar' }),
   };
-  stLyr = L.layerGroup().addTo(stMap);
+  Object.values(stBase).forEach(l => L.setOptions(l, { updateWhenZooming: false, keepBuffer: 4 }));
+  stLyr = null;
   const aktifkan = (i) => {
     if (i === stBab) return; stBab = i;
     $$('#stBab .bab').forEach(b => b.classList.toggle('aktif', +b.dataset.i === i));
-    $('stCap').innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> ${esc(BAB[i].judul)}`;
+    const cap = $('stCap');
+    cap.innerHTML = `<b>${String(i + 1).padStart(2, '0')}</b> ${esc(BAB[i].judul)}`;
+    cap.classList.remove('ganti'); void cap.offsetWidth; cap.classList.add('ganti');
     $('stProg').style.width = ((i + 1) / BAB.length * 100) + '%';
-    stMap.invalidateSize(); stLyr.clearLayers(); BAB[i].peta();
+    stGanti(BAB[i].peta);
   };
   stUlang = () => { const i = Math.max(stBab, 0); stBab = -1; aktifkan(i); };
   stKeBab = (i) => { stBab = -1; aktifkan(i); };
@@ -1947,7 +2019,7 @@ function buatCerita() {
     if (b) aktifkan(+b.dataset.i);
   };
   let jadwal = 0;
-  addEventListener('scroll', () => { if (!jadwal) jadwal = setTimeout(() => { jadwal = 0; cekBab(); }, 120); }, { passive: true });
+  addEventListener('scroll', () => { if (!jadwal) jadwal = requestAnimationFrame(() => { jadwal = 0; cekBab(); }); }, { passive: true });
   aktifkan(0);
 }
 
